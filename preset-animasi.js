@@ -1,197 +1,246 @@
-// rig.js — kontrak tulang, deteksi hibrida (nama → posisi 3D), matematika rotasi anti-twist.
-import * as THREE from 'three';
+// preset-animasi.js — daftar preset animasi prosedural Bakso Boss.
+// File ini sejajar dengan index.html. Ini file yang paling sering diedit:
+// gerakan kurang bagus -> ubah angkanya di sini. Mau preset baru -> copy satu blok, ganti id + label.
+// Tombol di tab Animasi dibuat otomatis dari daftar ini, tidak perlu edit app.js / index.html.
+//
+// Aturan:
+// - id JANGAN diganti setelah dipakai (id = state di game). label bebas diganti.
+// - Satuan rotasi radian. Karakter menghadap +Z, kiri karakter di +X.
+// - spine/chest/neck/head: x positif = bungkuk/menunduk ke depan, x negatif = tegak ke belakang.
+// - upLeg: x negatif = paha maju, x positif = paha mundur.
+// - leg: x positif = lutut menekuk (betis ke belakang).
+// - upperArm: y negatif untuk kiri dan y positif untuk kanan = lengan maju.
+// - foreArm: y negatif untuk kiri dan y positif untuk kanan = siku menekuk ke depan.
+// - upperArm z: kiri positif / kanan negatif = lengan menjauh dari badan atau naik.
+//   Kiri negatif / kanan positif = lengan masuk, turun, atau menyilang.
+// - upperArm.x dan foreArm.x adalah twist, bukan angkat lengan atau tekuk siku.
+// - tetap = posisi dasar sendi. goyang = besar ayunan. kecepatan = ritme (putaran/detik).
+// - fase = geser ritme 0..1 (kaki kiri-kanan beda fase 0.5 biar bergantian).
+// - pola: 'sin' (ayun dua arah, default), 'tekuk' (cuma satu arah, buat lutut / lompat kecil),
+//   'tahan' (gerak lalu berhenti sebentar, buat sendok ke mulut / kasir).
+// - pinggulY = naik-turun panggul dalam unit (tinggi model 1.65). Negatif = turun (duduk).
+// - props = benda yang muncul di tangan: bowl, spoon, ladle, tray, notepad, pencil,
+//   receipt, cloth, broom, cane.
+// - Kunci tulang: hips, spine, chest, neck, head, shoulderL/R, upperArmL/R,
+//   foreArmL/R, handL/R, upLegL/R, legL/R, footL/R.
+// - Nilai z lengan di preset ini relatif terhadap posisi A-pose (slider Turunkan Lengan).
 
-export const BONE_KEYS = ['hips','spine','chest','neck','head',
-  'shoulderL','shoulderR','upperArmL','upperArmR','foreArmL','foreArmR','handL','handR',
-  'upLegL','upLegR','legL','legR','footL','footR'];
+export const PRESET_ANIMASI = [
+  // ---------- Dasar ----------
+  { id: 'idle', label: 'Idle', grup: 'Dasar', loop: true, props: [],
+    pinggulY: { tetap: 0, goyang: 0.008, kecepatan: 0.5 },
+    tulang: {
+      spine: { x: { tetap: 0.02, goyang: 0.02, kecepatan: 0.25 } },
+      chest: { x: { tetap: 0.03, goyang: 0.035, kecepatan: 0.25 } },
+      head: { y: { goyang: 0.08, kecepatan: 0.12 } },
+      upperArmL: { z: { tetap: 0.06, goyang: 0.03, kecepatan: 0.25 } },
+      upperArmR: { z: { tetap: -0.06, goyang: -0.03, kecepatan: 0.25 } },
+      foreArmL: { y: { tetap: -0.18, goyang: -0.04, kecepatan: 0.25 } },
+      foreArmR: { y: { tetap: 0.18, goyang: 0.04, kecepatan: 0.25 } },
+      hips: { y: { goyang: 0.03, kecepatan: 0.12 } }
+    } },
+  { id: 'walk', label: 'Jalan', grup: 'Dasar', loop: true, props: [],
+    pinggulY: { tetap: -0.02, goyang: 0.03, kecepatan: 1.6 },
+    tulang: {
+      upLegL: { x: { goyang: 0.55, kecepatan: 0.8, fase: 0 } },
+      upLegR: { x: { goyang: 0.55, kecepatan: 0.8, fase: 0.5 } },
+      legL: { x: { tetap: 0.08, goyang: 0.6, kecepatan: 0.8, fase: 0.35, pola: 'tekuk' } },
+      legR: { x: { tetap: 0.08, goyang: 0.6, kecepatan: 0.8, fase: 0.85, pola: 'tekuk' } },
+      footL: { x: { goyang: 0.25, kecepatan: 0.8, fase: 0.1 } },
+      footR: { x: { goyang: 0.25, kecepatan: 0.8, fase: 0.6 } },
+      upperArmL: { y: { goyang: -0.45, kecepatan: 0.8, fase: 0 }, z: { tetap: 0.08 } },
+      upperArmR: { y: { goyang: 0.45, kecepatan: 0.8, fase: 0.5 }, z: { tetap: -0.08 } },
+      foreArmL: { y: { tetap: -0.35, goyang: -0.15, kecepatan: 0.8, fase: 0 } },
+      foreArmR: { y: { tetap: 0.35, goyang: 0.15, kecepatan: 0.8, fase: 0.5 } },
+      hips: { y: { goyang: 0.06, kecepatan: 0.8 }, z: { goyang: 0.04, kecepatan: 1.6 } },
+      chest: { y: { goyang: -0.05, kecepatan: 0.8 }, x: { tetap: 0.05 } },
+      head: { x: { tetap: 0.03 } }
+    } },
+  { id: 'sit', label: 'Duduk', grup: 'Dasar', loop: true, props: [],
+    pinggulY: { tetap: -0.34, goyang: 0.004, kecepatan: 0.25 },
+    tulang: {
+      upLegL: { x: { tetap: -1.35 } }, upLegR: { x: { tetap: -1.35 } },
+      legL: { x: { tetap: 1.3 } }, legR: { x: { tetap: 1.3 } },
+      footL: { x: { tetap: 0.05 } }, footR: { x: { tetap: 0.05 } },
+      spine: { x: { tetap: 0.08 } },
+      chest: { x: { tetap: 0.04, goyang: 0.03, kecepatan: 0.25 } },
+      head: { x: { tetap: 0.05 }, y: { goyang: 0.06, kecepatan: 0.12 } },
+      upperArmL: { y: { tetap: -0.35 }, z: { tetap: 0.12 } },
+      upperArmR: { y: { tetap: 0.35 }, z: { tetap: -0.12 } },
+      foreArmL: { y: { tetap: -0.35 } }, foreArmR: { y: { tetap: 0.35 } }
+    } },
+  { id: 'eat', label: 'Makan', grup: 'Dasar', loop: true, props: ['bowl', 'spoon'],
+    pinggulY: { tetap: -0.34 },
+    tulang: {
+      upLegL: { x: { tetap: -1.35 } }, upLegR: { x: { tetap: -1.35 } },
+      legL: { x: { tetap: 1.3 } }, legR: { x: { tetap: 1.3 } },
+      footL: { x: { tetap: 0.05 } }, footR: { x: { tetap: 0.05 } },
+      spine: { x: { tetap: 0.12 } }, chest: { x: { tetap: 0.08 } },
+      head: { x: { tetap: 0.18, goyang: 0.06, kecepatan: 0.35, pola: 'tahan' } },
+      upperArmL: { y: { tetap: -0.45 }, z: { tetap: 0.25 } },
+      foreArmL: { y: { tetap: -1.3 } },
+      upperArmR: { y: { tetap: 0.45, goyang: 0.35, kecepatan: 0.35, pola: 'tahan' }, z: { tetap: -0.15 } },
+      foreArmR: { y: { tetap: 1.2, goyang: 0.75, kecepatan: 0.35, pola: 'tahan' } }
+    } },
+  { id: 'talk', label: 'Ngobrol', grup: 'Dasar', loop: true, props: [],
+    pinggulY: { goyang: 0.006, kecepatan: 1 },
+    tulang: {
+      head: { y: { goyang: 0.18, kecepatan: 0.5 }, x: { goyang: 0.06, kecepatan: 1 } },
+      chest: { y: { goyang: 0.05, kecepatan: 0.5 }, x: { tetap: 0.04 } },
+      upperArmL: { y: { tetap: -0.3, goyang: -0.18, kecepatan: 0.7, fase: 0 }, z: { tetap: 0.12 } },
+      upperArmR: { y: { tetap: 0.3, goyang: 0.18, kecepatan: 0.7, fase: 0.5 }, z: { tetap: -0.12 } },
+      foreArmL: { y: { tetap: -0.7, goyang: -0.25, kecepatan: 0.7, fase: 0.25 } },
+      foreArmR: { y: { tetap: 0.7, goyang: 0.25, kecepatan: 0.7, fase: 0.75 } },
+      handL: { y: { goyang: -0.2, kecepatan: 1.4 } },
+      handR: { y: { goyang: 0.2, kecepatan: 1.4, fase: 0.5 } }
+    } },
+  { id: 'happy', label: 'Senang', grup: 'Dasar', loop: true, props: [],
+    pinggulY: { tetap: 0, goyang: 0.07, kecepatan: 1.6, pola: 'tekuk' },
+    tulang: {
+      upperArmL: { z: { tetap: -0.7, goyang: -0.25, kecepatan: 1.6 } },
+      upperArmR: { z: { tetap: 0.7, goyang: 0.25, kecepatan: 1.6 } },
+      foreArmL: { y: { tetap: -0.4 } }, foreArmR: { y: { tetap: 0.4 } },
+      head: { z: { goyang: 0.08, kecepatan: 0.8 }, x: { tetap: -0.05 } },
+      hips: { z: { goyang: 0.06, kecepatan: 0.8 } },
+      chest: { x: { tetap: -0.04 } }
+    } },
+  { id: 'angry', label: 'Marah', grup: 'Dasar', loop: true, props: [],
+    pinggulY: { tetap: -0.02 },
+    tulang: {
+      spine: { x: { tetap: 0.18 } }, chest: { x: { tetap: 0.12 } },
+      head: { x: { tetap: 0.15 }, y: { goyang: 0.12, kecepatan: 1.2 } },
+      upperArmL: { y: { tetap: -0.2 }, z: { tetap: 0.35 } },
+      upperArmR: { y: { tetap: 0.2 }, z: { tetap: -0.35 } },
+      foreArmL: { y: { tetap: -1.0, goyang: -0.12, kecepatan: 2 } },
+      foreArmR: { y: { tetap: 1.0, goyang: 0.12, kecepatan: 2, fase: 0.5 } },
+      upLegL: { z: { tetap: 0.08 } }, upLegR: { z: { tetap: -0.08 } }
+    } },
 
-export const BONE_LABELS = {
-  hips:'Panggul', spine:'Perut/Pinggang', chest:'Dada', neck:'Leher', head:'Kepala',
-  shoulderL:'Bahu Kiri', shoulderR:'Bahu Kanan',
-  upperArmL:'Lengan Atas Kiri', upperArmR:'Lengan Atas Kanan',
-  foreArmL:'Lengan Bawah Kiri', foreArmR:'Lengan Bawah Kanan',
-  handL:'Tangan Kiri', handR:'Tangan Kanan',
-  upLegL:'Paha Kiri', upLegR:'Paha Kanan',
-  legL:'Betis/Lutut Kiri', legR:'Betis/Lutut Kanan',
-  footL:'Telapak Kaki Kiri', footR:'Telapak Kaki Kanan'
-};
+  // ---------- Staf warung bakso ----------
+  { id: 'take_order', label: 'Catat Pesanan', grup: 'Staf', loop: true, props: ['notepad', 'pencil'],
+    tulang: {
+      spine: { x: { tetap: 0.08 } }, head: { x: { tetap: 0.22 }, y: { goyang: 0.05, kecepatan: 0.4 } },
+      upperArmL: { y: { tetap: -0.3 }, z: { tetap: 0.2 } },
+      foreArmL: { y: { tetap: -1.3 } },
+      upperArmR: { y: { tetap: 0.25 }, z: { tetap: -0.15 } },
+      foreArmR: { y: { tetap: 1.35, goyang: 0.18, kecepatan: 2.2 } },
+      handR: { y: { goyang: 0.15, kecepatan: 2.2 } }
+    } },
+  { id: 'cook', label: 'Masak', grup: 'Staf', loop: true, props: ['ladle'],
+    pinggulY: { goyang: 0.008, kecepatan: 1.1 },
+    tulang: {
+      spine: { x: { tetap: 0.16 } }, chest: { x: { tetap: 0.1 } }, head: { x: { tetap: 0.2 } },
+      upperArmR: { y: { tetap: 0.55, goyang: 0.2, kecepatan: 1.1 }, z: { tetap: -0.15 } },
+      foreArmR: { y: { tetap: 0.85, goyang: 0.3, kecepatan: 1.1, fase: 0.25 } },
+      upperArmL: { y: { tetap: -0.4 }, z: { tetap: 0.2 } },
+      foreArmL: { y: { tetap: -0.9 } },
+      hips: { z: { goyang: 0.03, kecepatan: 0.55 } }
+    } },
+  { id: 'serve', label: 'Antar', grup: 'Staf', loop: true, props: ['tray'],
+    pinggulY: { tetap: -0.015, goyang: 0.02, kecepatan: 1.6 },
+    tulang: {
+      upLegL: { x: { goyang: 0.35, kecepatan: 0.8, fase: 0 } },
+      upLegR: { x: { goyang: 0.35, kecepatan: 0.8, fase: 0.5 } },
+      legL: { x: { tetap: 0.06, goyang: 0.4, kecepatan: 0.8, fase: 0.35, pola: 'tekuk' } },
+      legR: { x: { tetap: 0.06, goyang: 0.4, kecepatan: 0.8, fase: 0.85, pola: 'tekuk' } },
+      upperArmL: { y: { tetap: -0.3 }, z: { tetap: 0.25 } },
+      foreArmL: { y: { tetap: -1.3 } },
+      upperArmR: { y: { goyang: 0.3, kecepatan: 0.8, fase: 0.5 }, z: { tetap: -0.08 } },
+      foreArmR: { y: { tetap: 0.3 } },
+      chest: { x: { tetap: 0.04 } }, head: { x: { tetap: 0.02 } }
+    } },
+  { id: 'cashier', label: 'Kasir', grup: 'Staf', loop: true, props: ['receipt'],
+    tulang: {
+      spine: { x: { tetap: 0.06 } },
+      head: { x: { tetap: 0.15 }, y: { goyang: 0.1, kecepatan: 0.6 } },
+      upperArmR: { y: { tetap: 0.4, goyang: 0.2, kecepatan: 0.6, pola: 'tahan' }, z: { tetap: -0.12 } },
+      foreArmR: { y: { tetap: 0.95 } },
+      upperArmL: { y: { tetap: -0.3 }, z: { tetap: 0.15 } },
+      foreArmL: { y: { tetap: -0.8 } }
+    } },
+  { id: 'clean', label: 'Lap Meja', grup: 'Staf', loop: true, props: ['cloth'],
+    tulang: {
+      spine: { x: { tetap: 0.35 } }, chest: { x: { tetap: 0.2 } }, head: { x: { tetap: 0.25 } },
+      upperArmR: { y: { tetap: 0.55, goyang: 0.3, kecepatan: 1.4 }, z: { tetap: -0.1 } },
+      foreArmR: { y: { tetap: 0.65, goyang: 0.15, kecepatan: 1.4, fase: 0.25 } },
+      upperArmL: { y: { tetap: -0.35 }, z: { tetap: 0.15 } },
+      foreArmL: { y: { tetap: -0.7 } },
+      hips: { y: { goyang: 0.05, kecepatan: 0.7 } }
+    } },
+  { id: 'sweep', label: 'Sapu', grup: 'Staf', loop: true, props: ['broom'],
+    pinggulY: { tetap: -0.02 },
+    tulang: {
+      spine: { x: { tetap: 0.3 } }, chest: { x: { tetap: 0.15 }, y: { goyang: 0.1, kecepatan: 0.7 } },
+      head: { x: { tetap: 0.25 } },
+      upperArmL: { y: { tetap: -0.5, goyang: -0.2, kecepatan: 0.7 }, z: { tetap: 0.2 } },
+      upperArmR: { y: { tetap: 0.5, goyang: 0.2, kecepatan: 0.7 }, z: { tetap: -0.2 } },
+      foreArmL: { y: { tetap: -0.55 } }, foreArmR: { y: { tetap: 0.55 } },
+      hips: { y: { goyang: 0.12, kecepatan: 0.7 } },
+      upLegL: { x: { tetap: -0.08 } }, upLegR: { x: { tetap: 0.08 } }
+    } },
+  { id: 'rest', label: 'Istirahat', grup: 'Staf', loop: true, props: [],
+    pinggulY: { tetap: -0.03, goyang: 0.005, kecepatan: 0.18 },
+    tulang: {
+      spine: { x: { tetap: 0.12 } },
+      chest: { x: { tetap: 0.06, goyang: 0.025, kecepatan: 0.18 } },
+      head: { x: { tetap: 0.18 }, z: { tetap: 0.12 } },
+      upperArmL: { z: { tetap: 0.12 } }, upperArmR: { z: { tetap: -0.12 } },
+      foreArmL: { y: { tetap: -0.25 } }, foreArmR: { y: { tetap: 0.25 } }
+    } },
+  { id: 'strike', label: 'Mogok', grup: 'Staf', loop: true, props: [],
+    pinggulY: { tetap: -0.02 },
+    tulang: {
+      spine: { x: { tetap: 0.22 } }, chest: { x: { tetap: 0.15 } },
+      head: { x: { tetap: 0.3 }, y: { tetap: 0.25 } },
+      upperArmL: { y: { tetap: -0.35 }, z: { tetap: -0.5 } },
+      upperArmR: { y: { tetap: 0.35 }, z: { tetap: 0.5 } },
+      foreArmL: { y: { tetap: -1.2 } }, foreArmR: { y: { tetap: 1.2 } },
+      hips: { z: { tetap: 0.05 }, y: { goyang: 0.01, kecepatan: 0.08 } }
+    } },
 
-const PAIRS = ['shoulder','upperArm','foreArm','hand','upLeg','leg','foot'];
-const depth = b => { let d = 0; while (b.parent) { d++; b = b.parent; } return d; };
-
-/* ---------- 1) Deteksi berdasarkan nama (Mixamo/Rigify/Tripo/umum) ---------- */
-function parseName(raw) {
-  let s = String(raw || '').replace(/^.*[:|]/, '').replace(/^(mixamorig\d*|def|org|mch|tgt)[-_]?/i, '');
-  let side = null, m;
-  if (/left/i.test(s)) { side = 'L'; s = s.replace(/left/ig, ''); }
-  else if (/right/i.test(s)) { side = 'R'; s = s.replace(/right/ig, ''); }
-  else if ((m = s.match(/[._\-\s]([lr])(?=$|[._\-\s]|\d)/i))) { side = m[1].toUpperCase(); s = s.replace(m[0], ''); }
-  else if ((m = s.match(/^([lr])[._\-\s]/i))) { side = m[1].toUpperCase(); s = s.slice(m[0].length); }
-  else if ((m = s.match(/[a-z0-9]([LR])$/))) { side = m[1]; s = s.slice(0, -1); }
-  return { side, base: s.toLowerCase().replace(/[^a-z0-9]/g, '') };
-}
-
-function classify(b) {
-  if (/^(hips|pelvis)$/.test(b)) return 'hips';
-  if (b === 'head') return 'head';
-  if (/^neck\d*$/.test(b)) return 'neck';
-  if (/^(spine\d*|abdomen|waist|torso)$/.test(b)) return 'spine*';
-  if (/^(chest|upperchest|upperbody)\d*$/.test(b)) return 'chest*';
-  if (/^(shoulder|clavicle|collar|collarbone)$/.test(b)) return 'shoulder';
-  if (/^(upperarm|uparm|arm|armupper)$/.test(b)) return 'upperArm';
-  if (/^(forearm|lowerarm|lowarm|armlower)$/.test(b)) return 'foreArm';
-  if (/^(hand|wrist)$/.test(b)) return 'hand';
-  if (/^(upleg|thigh|upperleg|legupper)$/.test(b)) return 'upLeg';
-  if (/^(leg|shin|calf|lowerleg|leglower|knee)$/.test(b)) return 'leg';
-  if (/^(foot|ankle)$/.test(b)) return 'foot';
-  return null;
-}
-
-function detectByName(bones) {
-  const cand = {}, spine = [], chest = [];
-  for (const b of bones) {
-    const { side, base } = parseName(b.name), t = classify(base);
-    if (!t) continue;
-    if (t === 'spine*') { spine.push(b); continue; }
-    if (t === 'chest*') { chest.push(b); continue; }
-    let key = t;
-    if (PAIRS.includes(t)) { if (!side) continue; key = t + side; }
-    (cand[key] = cand[key] || []).push(b);
-  }
-  const map = {};
-  for (const k in cand) { cand[k].sort((a, b) => depth(a) - depth(b)); map[k] = cand[k][0]; }
-  spine.sort((a, b) => depth(a) - depth(b)); chest.sort((a, b) => depth(a) - depth(b));
-  const c = chest[0] || (spine.length > 1 ? spine[spine.length - 1] : null);
-  const s = spine.find(x => x !== c) || null;
-  if (s) map.spine = s;
-  if (c) map.chest = c;
-  return map;
-}
-
-/* ---------- 2) Deteksi berdasarkan posisi 3D (rig generik Bone_1...) ---------- */
-function detectByGeometry(rig) {
-  const bones = rig.bones;
-  if (!bones.length) return {};
-  rig.reset(); rig.root.updateMatrixWorld(true);
-  const pos = new Map(), box = new THREE.Box3();
-  for (const b of bones) { const v = b.getWorldPosition(new THREE.Vector3()); pos.set(b, v); box.expandByPoint(v); }
-  const H = Math.max(box.max.y - box.min.y, 1e-6), y0 = box.min.y;
-  const kids = b => b.children.filter(c => c.isBone);
-  const cnt = new Map();
-  for (const b of bones) { let n = 0; const st = [b]; while (st.length) { const o = st.pop(); for (const c of kids(o)) { n++; st.push(c); } } cnt.set(b, n); }
-  const rel = b => (pos.get(b).y - y0) / H;
-  // Hips: tinggi 25–72% dengan descendants terbanyak
-  let hips = null;
-  for (const b of bones) {
-    const r = rel(b); if (r < 0.25 || r > 0.72) continue;
-    if (!hips || cnt.get(b) > cnt.get(hips) || (cnt.get(b) === cnt.get(hips) && pos.get(b).y < pos.get(hips).y)) hips = b;
-  }
-  if (!hips) return {};
-  const hp = pos.get(hips), cx = hp.x, dx = b => pos.get(b).x - cx;
-  const map = { hips };
-  // Rantai ke atas: spine → chest → neck → head
-  const chain = [], chainSet = new Set([hips]); let cur = hips;
-  for (;;) {
-    const c = kids(cur).filter(k => Math.abs(dx(k)) <= 0.035 * H && pos.get(k).y > pos.get(cur).y + 1e-4 && rel(k) < 0.93)
-      .sort((a, b) => Math.abs(dx(a)) - Math.abs(dx(b)) || cnt.get(b) - cnt.get(a))[0];
-    if (!c) break; chain.push(c); chainSet.add(c); cur = c;
-  }
-  const L = chain.length;
-  if (L >= 1) map.head = chain[L - 1];
-  if (L >= 2) map.neck = chain[L - 2];
-  if (L >= 3) map.spine = chain[0];
-  if (L >= 4) map.chest = chain[L - 3];
-  const facingRef = map.neck || map.chest || hips;
-  const facing = map.head && pos.get(map.head).z - pos.get(facingRef).z < -0.015 * H ? -1 : 1;
-  const sideOf = b => dx(b) * facing > 0 ? 'L' : 'R';
-  const isDesc = (a, b) => { for (let o = b.parent; o; o = o.parent) if (o === a) return true; return false; };
-  // Kaki: di bawah hips, pisah X (<cx kiri, ≥cx kanan)
-  const lowY = hp.y - 0.015 * H, legStart = {};
-  for (const b of bones) {
-    if (b === hips || !isDesc(hips, b) || pos.get(b).y >= lowY) continue;
-    const p = b.parent; if (p && p.isBone && pos.get(p).y < lowY) continue;
-    if (Math.abs(dx(b)) < 0.02 * H) continue;
-    const s = sideOf(b);
-    if (!legStart[s] || cnt.get(b) > cnt.get(legStart[s])) legStart[s] = b;
-  }
-  for (const s of ['L', 'R']) {
-    const st = legStart[s]; if (!st) continue;
-    const p = [st]; let c = st;
-    while (p.length < 3) { const k = kids(c).sort((a, b) => pos.get(a).y - pos.get(b).y)[0]; if (!k) break; p.push(k); c = k; }
-    map['upLeg' + s] = p[0]; if (p[1]) map['leg' + s] = p[1]; if (p[2]) map['foot' + s] = p[2];
-  }
-  // Lengan: lateral |x-cx| > 8% tinggi
-  const armStart = {};
-  for (const b of bones) {
-    if (pos.get(b).y <= hp.y || Math.abs(dx(b)) <= 0.08 * H || !isDesc(hips, b)) continue;
-    const p = b.parent; if (!p || !p.isBone || Math.abs(dx(p)) > 0.08 * H) continue;
-    const s = sideOf(b);
-    if (!armStart[s] || cnt.get(b) > cnt.get(armStart[s])) armStart[s] = b;
-  }
-  const d = (a, b) => pos.get(a).distanceTo(pos.get(b));
-  for (const s of ['L', 'R']) {
-    const st = armStart[s]; if (!st) continue;
-    const p = [st]; let c = st;
-    while (p.length < 4) { const k = kids(c).sort((a, b) => cnt.get(b) - cnt.get(a))[0]; if (!k) break; p.push(k); c = k; }
-    let off = 0;
-    if (p.length >= 4 && d(p[0], p[1]) < 0.6 * d(p[1], p[2])) { map['shoulder' + s] = p[0]; off = 1; }
-    else if (st.parent && st.parent.isBone && !chainSet.has(st.parent) && st.parent !== hips) map['shoulder' + s] = st.parent;
-    map['upperArm' + s] = p[off]; if (p[off + 1]) map['foreArm' + s] = p[off + 1]; if (p[off + 2]) map['hand' + s] = p[off + 2];
-  }
-  return map;
-}
-
-/* ---------- Rig: peta tulang + rest pose + rotasi ruang-karakter anti-twist ---------- */
-const AX = new THREE.Vector3(1, 0, 0), AY = new THREE.Vector3(0, 1, 0), AZ = new THREE.Vector3(0, 0, 1);
-const _qx = new THREE.Quaternion(), _qy = new THREE.Quaternion(), _qz = new THREE.Quaternion(), _qd = new THREE.Quaternion(), _ql = new THREE.Quaternion();
-
-export class Rig {
-  constructor(root) { this.root = root; this.bones = []; this.map = {}; this.rest = new Map(); this.method = ''; }
-  collect() { this.bones = []; this.root.traverse(o => { if (o.isBone) this.bones.push(o); }); }
-  saveRest() { // sekali saat load (model sudah dinormalisasi)
-    this.root.updateMatrixWorld(true);
-    const rq = this.root.getWorldQuaternion(new THREE.Quaternion()).invert();
-    this.rest.clear();
-    for (const b of this.bones) {
-      const P = new THREE.Quaternion();
-      if (b.parent) b.parent.getWorldQuaternion(P);
-      P.premultiply(rq);
-      this.rest.set(b, { q: b.quaternion.clone(), P, Pi: P.clone().invert(), wp: b.getWorldPosition(new THREE.Vector3()) });
-    }
-  }
-  reset() { for (const [b, r] of this.rest) b.quaternion.copy(r.q); }
-  // Rotasi sumbu ruang karakter (X=pitch, Y=yaw, Z=roll) → lokal parent. qDelta = qz*qx*qy
-  apply(key, x, y, z) {
-    const b = this.map[key], r = b && this.rest.get(b); if (!r) return;
-    _qx.setFromAxisAngle(AX, x); _qy.setFromAxisAngle(AY, y); _qz.setFromAxisAngle(AZ, z);
-    _qd.copy(_qz).multiply(_qx).multiply(_qy);
-    _ql.copy(r.Pi).multiply(_qd).multiply(r.P);   // P⁻¹ · qDelta · P
-    b.quaternion.premultiply(_ql);
-  }
-  // Arah putar roll-Z yang MENURUNKAN lengan (bergantung sisi X nyata, bukan label)
-  lowerSign(key) {
-    const b = this.map[key], r = b && this.rest.get(b), h = this.map.hips && this.rest.get(this.map.hips);
-    if (!r) return 1;
-    const dx = r.wp.x - (h ? h.wp.x : 0);
-    if (Math.abs(dx) < 1e-4) return key.endsWith('L') ? 1 : -1;
-    return dx > 0 ? -1 : 1;
-  }
-  detect() {
-    const byName = detectByName(this.bones), n = Object.keys(byName).length;
-    if (n >= 8) {
-      const geo = detectByGeometry(this), used = new Set(Object.values(byName));
-      this.map = byName;
-      for (const k of BONE_KEYS) if (!this.map[k] && geo[k] && !used.has(geo[k])) { this.map[k] = geo[k]; used.add(geo[k]); }
-      this.method = 'nama tulang' + (Object.keys(this.map).length > n ? ' + posisi 3D' : '');
-    } else { this.map = detectByGeometry(this); this.method = 'posisi 3D'; }
-    return this.count();
-  }
-  count() { return BONE_KEYS.filter(k => this.map[k]).length; }
-  setBone(key, bone) { for (const k in this.map) if (this.map[k] === bone) delete this.map[k]; this.map[key] = bone; }
-  swapLR() {
-    for (const p of PAIRS) { const a = this.map[p + 'L'], b = this.map[p + 'R'];
-      if (b) this.map[p + 'L'] = b; else delete this.map[p + 'L'];
-      if (a) this.map[p + 'R'] = a; else delete this.map[p + 'R']; }
-  }
-  clear() { this.map = {}; this.method = 'dikosongkan'; }
-}
+  // ---------- Khusus ----------
+  { id: 'surprised', label: 'Kaget', grup: 'Khusus', loop: false, durasi: 0.8, props: [],
+    pinggulY: { tetap: 0.03, goyang: 0.04, kecepatan: 1.25, pola: 'tekuk' },
+    tulang: {
+      spine: { x: { tetap: -0.08 } }, chest: { x: { tetap: -0.05 } },
+      head: { x: { tetap: -0.18 } },
+      upperArmL: { z: { tetap: -1.0 } }, upperArmR: { z: { tetap: 1.0 } },
+      foreArmL: { y: { tetap: -0.3 } }, foreArmR: { y: { tetap: 0.3 } },
+      upLegL: { x: { tetap: -0.1 } }, upLegR: { x: { tetap: 0.1 } }
+    } },
+  { id: 'graduate', label: 'Wisuda', grup: 'Khusus', loop: true, props: ['receipt'],
+    pinggulY: { tetap: 0, goyang: 0.06, kecepatan: 1.5, pola: 'tekuk' },
+    tulang: {
+      upperArmL: { z: { tetap: -1.2, goyang: -0.2, kecepatan: 1.5 } },
+      upperArmR: { z: { tetap: 1.2, goyang: 0.2, kecepatan: 1.5 } },
+      foreArmL: { y: { tetap: -0.25 } }, foreArmR: { y: { tetap: 0.25 } },
+      head: { x: { tetap: -0.08 }, z: { goyang: 0.06, kecepatan: 0.75 } },
+      chest: { x: { tetap: -0.05 } },
+      hips: { z: { goyang: 0.05, kecepatan: 0.75 } }
+    } },
+  { id: 'cane_idle', label: 'Eyang Diam', grup: 'Khusus', loop: true, props: ['cane'],
+    pinggulY: { tetap: -0.02, goyang: 0.004, kecepatan: 0.2 },
+    tulang: {
+      spine: { x: { tetap: 0.18 } }, chest: { x: { tetap: 0.1 } }, head: { x: { tetap: 0.12 } },
+      upperArmR: { y: { tetap: 0.35 }, z: { tetap: -0.1 } },
+      foreArmR: { y: { tetap: 0.55 } },
+      upperArmL: { y: { tetap: -0.1 }, z: { tetap: 0.15 } },
+      foreArmL: { y: { tetap: -0.25 } },
+      hips: { z: { tetap: 0.04 } },
+      upLegL: { x: { tetap: -0.05 } }, upLegR: { x: { tetap: 0.05 } }
+    } },
+  { id: 'cane_walk', label: 'Eyang Jalan', grup: 'Khusus', loop: true, props: ['cane'],
+    pinggulY: { tetap: -0.03, goyang: 0.015, kecepatan: 1.1 },
+    tulang: {
+      spine: { x: { tetap: 0.18 } }, chest: { x: { tetap: 0.1 } }, head: { x: { tetap: 0.12 } },
+      upLegL: { x: { goyang: 0.28, kecepatan: 0.55, fase: 0 } },
+      upLegR: { x: { goyang: 0.28, kecepatan: 0.55, fase: 0.5 } },
+      legL: { x: { tetap: 0.05, goyang: 0.3, kecepatan: 0.55, fase: 0.35, pola: 'tekuk' } },
+      legR: { x: { tetap: 0.05, goyang: 0.3, kecepatan: 0.55, fase: 0.85, pola: 'tekuk' } },
+      upperArmR: { y: { tetap: 0.35, goyang: 0.06, kecepatan: 0.55 }, z: { tetap: -0.1 } },
+      foreArmR: { y: { tetap: 0.55 } },
+      upperArmL: { y: { goyang: -0.2, kecepatan: 0.55, fase: 0 }, z: { tetap: 0.15 } },
+      foreArmL: { y: { tetap: -0.3 } },
+      hips: { y: { goyang: 0.04, kecepatan: 0.55 }, z: { goyang: 0.03, kecepatan: 1.1 } }
+    } }
+];
