@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="theme-color" content="#2C3E50">
+<title>Animator Prosedural Bakso Boss</title>
+<style>
+:root{--red:#A83232;--cream:#F4E4C1;--brown:#6B3E1E;--navy:#2C3E50;--gold:#F2C14E;--blue:#3498db;--deep:#1f2d3a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--navy);color:var(--cream);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+.hidden{display:none!important}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+#view{position:relative;flex:1;min-height:120px;touch-action:none}
+#view canvas{display:block;width:100%;height:100%;touch-action:none}
+#top{position:absolute;top:8px;left:8px;right:8px;display:flex;gap:8px;align-items:center;pointer-events:none}
+#top h1{margin:0;font-size:15px;font-weight:700;background:var(--red);padding:6px 10px;border-radius:8px}
+#chip{font-size:12px;background:rgba(31,45,58,.8);padding:5px 9px;border-radius:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#banner{position:absolute;top:50px;left:8px;right:8px;background:var(--blue);color:#fff;padding:8px 10px;border-radius:10px;display:flex;align-items:center;gap:8px;font-weight:600}
+#banner span{flex:1}
+#toast{position:absolute;left:12px;right:12px;bottom:12px;background:rgba(31,45,58,.95);border:1px solid var(--gold);padding:10px 12px;border-radius:10px;opacity:0;transform:translateY(8px);transition:.2s;pointer-events:none}
+#toast.show{opacity:1;transform:none}
+.btn{min-height:44px;min-width:44px;border:0;border-radius:10px;background:var(--brown);color:var(--cream);font:inherit;font-weight:600;padding:0 12px}
+.btn:active{filter:brightness(1.25)}
+.btn.on{background:var(--gold);color:#2b1a0a}
+.btn.red{background:var(--red)}
+#sheet{background:var(--deep);border-top:2px solid var(--brown);max-height:46dvh;display:flex;flex-direction:column}
+.tabs{display:flex;gap:4px;padding:6px;border-bottom:1px solid #3b4d5e}
+.tabs .btn{flex:1;font-size:13px;background:transparent;border:1px solid var(--brown)}
+.tabs .btn.on{background:var(--gold)}
+.tabs #closeSheet{flex:0 0 44px}
+.tabbody{overflow:auto;padding:10px;-webkit-overflow-scrolling:touch;user-select:text}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0}
+.row3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0}
+.row3 .btn{font-size:12px;padding:0 4px}
+.hint{font-size:12px;opacity:.8;margin:6px 0}
+.info{background:#16222d;border-radius:8px;padding:8px;font-size:13px;margin-top:8px}
+.brow{display:grid;grid-template-columns:96px 1fr auto;gap:6px;align-items:center;margin:4px 0}
+.brow label{font-size:12px;line-height:1.2}
+.brow select{min-height:44px;width:100%;background:#16222d;color:var(--cream);border:1px solid var(--brown);border-radius:8px;font:inherit;font-size:13px;padding:0 6px}
+.brow .btn{font-size:12px;padding:0 8px}
+.chk{display:flex;align-items:center;gap:8px;min-height:44px}
+.chk input{width:22px;height:22px;accent-color:var(--gold)}
+input[type=range]{width:100%;height:44px;accent-color:var(--gold)}
+#toolbar{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;background:#16222d;padding:4px 2px calc(4px + env(safe-area-inset-bottom))}
+#toolbar .btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:52px;padding:0;font-size:10.5px;background:transparent;border-radius:8px}
+#toolbar .btn b{font-size:18px;line-height:1}
+#toolbar .btn.on{background:var(--gold)}
+#overlay{position:fixed;inset:0;z-index:50;background:rgba(31,45,58,.96);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center}
+#spin{width:44px;height:44px;border:5px solid var(--brown);border-top-color:var(--gold);border-radius:50%;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#spin{animation-duration:3s}}
+</style>
+<script type="importmap">
+{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/","three-retarget":"./vendor/retarget/index.mjs"}}
+</script>
+</head>
+<body>
+<div id="app">
+  <div id="view">
+    <div id="top"><h1>Bakso Boss</h1><div id="chip">memuat…</div></div>
+    <div id="banner" class="hidden"><span id="bannerText"></span><button class="btn" id="bannerCancel">Batal</button></div>
+    <div id="toast" role="status"></div>
+  </div>
+
+  <section id="sheet" class="hidden">
+    <div class="tabs">
+      <button class="btn on" data-tab="model">Model</button>
+      <button class="btn" data-tab="rig">Rangka</button>
+      <button class="btn" data-tab="pose">Pose</button>
+      <button class="btn" id="closeSheet" aria-label="Tutup panel">✕</button>
+    </div>
+
+    <div class="tabbody" id="tab-model">
+      <div class="row2">
+        <label class="btn red" style="display:flex;align-items:center;justify-content:center">Muat GLB<input id="fileIn" type="file" accept=".glb,.gltf,model/gltf-binary" hidden></label>
+        <button class="btn" id="bPlaceholder">Model Placeholder</button>
+      </div>
+      <div class="hint">Atau seret file .glb ke layar. Saran: GLB &lt; 5 MB (target game &lt; 1,5 MB). Draco dan Meshopt didukung.</div>
+      <div class="info" id="modelInfo">—</div>
+    </div>
+
+    <div class="tabbody hidden" id="tab-rig">
+      <div class="row3">
+        <button class="btn" id="bRedetect">Deteksi Ulang Otomatis</button>
+        <button class="btn" id="bSwap">Tukar Kiri ↔ Kanan</button>
+        <button class="btn" id="bClear">Kosongkan Pemetaan</button>
+      </div>
+      <label class="chk"><input type="checkbox" id="chkMarkers"> Tampilkan titik tulang</label>
+      <div class="hint" id="rigStatus">—</div>
+      <div id="boneRows"></div>
+    </div>
+
+    <div class="tabbody hidden" id="tab-pose">
+      <button class="btn" id="bApose2" style="width:100%">Pose A / T (tombol toggle)</button>
+      <div class="hint">Turunkan Lengan T-Pose: <b id="angleOut">75°</b> (untuk model yang rest pose-nya T-pose)</div>
+      <input type="range" id="angle" min="0" max="95" value="75" aria-label="Turunkan lengan T-Pose">
+      <div class="hint">Tes Sendi: goyang 0,45 rad selama 2 detik.</div>
+      <div class="row2" id="testGrid"></div>
+    </div>
+  </section>
+
+  <nav id="toolbar" aria-label="Toolbar">
+    <button class="btn" id="bFront"><b>🧍</b>Depan</button>
+    <button class="btn" id="bIso"><b>◇</b>Iso</button>
+    <button class="btn" id="bSide"><b>🚶</b>Samping</button>
+    <button class="btn" id="bReset"><b>↺</b>Reset</button>
+    <button class="btn" id="bTurn"><b>🔄</b>Putar</button>
+    <button class="btn" id="bApose"><b>🙆</b><span id="aposeLbl">Pose T</span></button>
+    <button class="btn" id="bPanel"><b>☰</b>Panel</button>
+  </nav>
+</div>
+
+<div id="overlay"><div id="spin"></div><div id="ovText">Memuat…</div>
+  <button class="btn red hidden" id="ovReload">Muat ulang</button>
+  <button class="btn hidden" id="ovClose">Tutup</button></div>
+
+<script>
+(function(){
+  var ov=document.getElementById('overlay'),tx=document.getElementById('ovText'),rl=document.getElementById('ovReload');
+  function bad(m){document.getElementById('spin').style.display='none';ov.classList.remove('hidden');tx.textContent=m;rl.classList.remove('hidden');}
+  if(location.protocol==='file:'){bad('Jangan buka lewat file://. Jalankan "python -m http.server 8000" di folder ini, lalu buka http://localhost:8000');return;}
+  window.__bootTimer=setTimeout(function(){if(!window.__appReady)bad('Aplikasi gagal dimuat dalam 12 detik. Cek folder vendor/ dan konsol browser, lalu muat ulang.');},12000);
+})();
+</script>
+<script type="module" src="./js/app.js" onerror="document.getElementById('ovText').textContent='Gagal memuat js/app.js atau pustaka di vendor/. Pastikan lewat HTTP dan struktur vendor/ sesuai README.';document.getElementById('spin').style.display='none';document.getElementById('ovReload').classList.remove('hidden')"></script>
+</body>
+</html>
