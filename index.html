@@ -1,12 +1,33 @@
 <!DOCTYPE html>
 <html lang="id">
-<head>
+<head><style>
+@font-face {
+  font-family: "Optimistic";
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url("/fonts/OptimisticAI_VF_Optimized.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Optimistic Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/OptimisticMono_W_TextRegular.woff2") format("woff2");
+}
+:where(html) {
+  font-family: "Optimistic", system-ui, sans-serif;
+}
+:where(code, pre, kbd, samp) {
+  font-family: "Optimistic Mono", ui-monospace, monospace;
+}
+</style>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
-<meta name="theme-color" content="#2C3E50">
+<meta name="theme-color" content="#21384C">
 <title>Animator Prosedural Bakso Boss</title>
 <style>
-:root{--red:#A83232;--cream:#F4E4C1;--brown:#6B3E1E;--navy:#2C3E50;--gold:#F2C14E;--blue:#3498db;--deep:#1f2d3a}
+:root{--red:#C84B3C;--cream:#FFF1D6;--teal:#2F7D78;--brown:var(--teal);--navy:#21384C;--gold:#F2C14E;--blue:#3FA7C4;--deep:#172733}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--navy);color:var(--cream);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
 .hidden{display:none!important}
@@ -18,7 +39,7 @@ html,body{margin:0;height:100%;background:var(--navy);color:var(--cream);font:14
 #chip{font-size:12px;background:rgba(31,45,58,.8);padding:5px 9px;border-radius:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #banner{position:absolute;top:50px;left:8px;right:8px;background:var(--blue);color:#fff;padding:8px 10px;border-radius:10px;display:flex;align-items:center;gap:8px;font-weight:600}
 #banner span{flex:1}
-#toast{position:absolute;left:12px;right:12px;bottom:12px;background:rgba(31,45,58,.95);border:1px solid var(--gold);padding:10px 12px;border-radius:10px;opacity:0;transform:translateY(8px);transition:.2s;pointer-events:none}
+#toast{position:absolute;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:20;background:rgba(20,34,45,.94);border:1px solid rgba(242,193,78,.85);padding:10px 12px;border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.32);opacity:0;transform:translateY(8px);transition:.2s;pointer-events:none}
 #toast.show{opacity:1;transform:none}
 .btn{min-height:44px;min-width:44px;border:0;border-radius:10px;background:var(--brown);color:var(--cream);font:inherit;font-weight:600;padding:0 12px}
 .btn:active{filter:brightness(1.25)}
@@ -42,6 +63,99 @@ html,body{margin:0;height:100%;background:var(--navy);color:var(--cream);font:14
 .chk{display:flex;align-items:center;gap:8px;min-height:44px}
 .chk input{width:22px;height:22px;accent-color:var(--gold)}
 input[type=range]{width:100%;height:44px;accent-color:var(--gold)}
+.tabs .btn{font-size:12px;padding:0 2px}
+.sect{font-weight:700;margin:14px 0 4px;color:var(--gold)}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0}
+.seg .btn{background:transparent;border:1px solid var(--brown);padding:0 4px}
+.seg .btn.on{background:var(--gold);color:#2b1a0a}
+.field{margin:8px 0}
+.field label{display:block;font-size:12px;margin-bottom:4px;opacity:.9}
+.field select,.field input[type=text]{width:100%;min-height:48px;background:#16222d;color:var(--cream);border:1px solid var(--brown);border-radius:8px;font:inherit;font-size:16px;padding:0 10px}
+.field input[type=color]{width:100%;height:48px;background:#16222d;border:1px solid var(--brown);border-radius:8px;padding:4px}
+.chipgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0}
+.chipgrid .btn{font-size:12px;padding:0 4px;background:transparent;border:1px solid var(--brown)}
+.chipgrid .btn.on{background:var(--gold);color:#2b1a0a}
+.stepper{display:grid;grid-template-columns:52px 1fr 52px;gap:6px;align-items:center;margin:6px 0}
+.stepper b{text-align:center;font-size:16px}
+.manualItem{display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:center;background:#16222d;border:1px solid #3b4d5e;border-radius:10px;padding:8px;margin:6px 0}
+.manualItem b{display:block;font-size:13px;word-break:break-word}
+.manualItem span{font-size:11px;opacity:.75}
+.manualItem .btn{font-size:12px;padding:0 10px}
+.wfull{width:100%}
+.editCard{border:1px solid var(--gold);background:#16222d;border-radius:14px;padding:10px;margin:8px 0}
+.editCard .sect:first-child{margin-top:0}
+#editAxis{grid-template-columns:repeat(2,1fr)}
+#editAxis .btn{min-height:48px;font-size:13px}
+.sliderHead{display:flex;justify-content:space-between;gap:8px;align-items:center;margin:10px 0 2px;font-size:13px}
+.sliderHead b{color:var(--gold);text-align:right}
+.sliderRow{display:grid;grid-template-columns:48px 1fr 48px;gap:6px;align-items:center}
+.sliderRow input[type=range]{height:48px;margin:0}
+.nudge{font-size:22px;padding:0}
+.btn:disabled{opacity:.45}
+#boneLabel{position:absolute;left:50%;top:50%;transform:translate(-50%,-150%);background:var(--gold);color:#2b1a0a;font-size:12px;font-weight:700;padding:4px 8px;border-radius:999px;pointer-events:none;white-space:nowrap;z-index:5}
+#rigViewMode .btn{font-size:12px;padding:0 4px}
+#editModeBtn{position:absolute;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:8;min-width:138px;min-height:56px;border-radius:999px;font-size:15px;font-weight:700;background:rgba(47,125,120,.38);border:1px solid rgba(255,241,214,.55);color:var(--cream);text-shadow:0 1px 3px rgba(0,0,0,.45);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 8px 24px rgba(0,0,0,.22)}
+#editModeBtn.on{background:rgba(242,193,78,.82);color:#21313B;border-color:rgba(255,241,214,.75);text-shadow:none}
+#rigHistoryBar{position:absolute;left:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:8;display:flex;gap:6px}
+#rigHistoryBar.hidden{display:none}
+#rigHistoryBar .btn{min-width:64px;min-height:56px;border-radius:16px;padding:6px 8px;font-size:11px;font-weight:700;background:rgba(47,125,120,.38);border:1px solid rgba(255,241,214,.45);color:var(--cream);text-shadow:0 1px 3px rgba(0,0,0,.45);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 8px 24px rgba(0,0,0,.22)}
+#rigHistoryBar .btn span{display:block;font-size:20px;line-height:1.05}
+#rigHistoryBar .btn:disabled{opacity:.38}
+.icon{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+#editModeBtn{display:flex;align-items:center;justify-content:center;gap:7px;min-width:126px;min-height:52px}
+#rigHistoryBar .btn{min-width:58px;min-height:52px}
+#rigHistoryBar .icon{display:block;margin:0 auto 1px}
+#rigActionBar,.rigPanel{left:8px;right:8px;bottom:calc(72px + env(safe-area-inset-bottom));padding:8px;border-radius:16px;transition:transform .18s ease,opacity .18s ease}
+#rigActionBar .rigBarHead{margin-bottom:6px;min-height:34px}
+#rigActionBar .rigBarTitle b{font-size:14px}
+.rigClose,.rigCollapse{flex:0 0 36px;width:36px;min-height:36px;padding:0;display:flex;align-items:center;justify-content:center}
+.rigActions{grid-template-columns:repeat(6,1fr);gap:5px}
+.rigActions .btn{min-height:52px;padding:4px 1px;font-size:10px;border-radius:12px}
+.rigActions .icon{display:block;margin:0 auto 2px}
+#rigActionInfo{margin-bottom:6px}
+#rigActionBar.collapsed .rigActions,#rigActionBar.collapsed #rigActionInfo{display:none}
+#rigActionBar.collapsed .rigBarHead{margin-bottom:0}
+#rigActionCollapse .icon,.rigCollapse .icon{transition:transform .18s ease}
+#rigActionBar.collapsed #rigActionCollapse .icon,.rigPanel.collapsed .rigCollapse .icon{transform:rotate(180deg)}
+#rigActionBar.dragging{transform:translateY(calc(100% - 12px));opacity:.22;pointer-events:none}
+.rig-dragging #editModeBtn,.rig-dragging #rigHistoryBar,.rig-dragging #editModeHint{opacity:.16;pointer-events:none}
+#editModeBtn,#rigHistoryBar,#editModeHint{transition:opacity .18s ease}
+.rigPanel{max-height:min(46dvh,calc(100% - 92px));padding:10px}
+.rigPanel .rigBarHead{margin-bottom:8px;min-height:36px}
+.rigPanel .rigBarTitle b{font-size:15px}
+.rigPanel.collapsed{max-height:56px;overflow:hidden}
+.rigPanel.collapsed>*:not(.rigBarHead){display:none}
+.rigPanel.collapsed .rigBarHead{margin-bottom:0}
+.mapGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:8px}
+.mapChip{min-height:52px;text-align:left;padding:7px 9px;border-radius:12px}
+.mapChip b{display:block;font-size:13px;line-height:1.2}
+.mapChip span{display:block;font-size:11px;opacity:.78;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mapChip.empty span{opacity:.5}
+.mapChip:disabled{opacity:.45}
+.moveAxisGrid .btn,.addDirGrid .btn{display:flex;align-items:center;justify-content:center;gap:6px;min-height:48px}
+#rigMoveDone{display:flex;align-items:center;justify-content:center;gap:6px}
+#editModeHint{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:6;width:max-content;max-width:calc(100% - 24px);box-sizing:border-box;background:rgba(16,26,36,.92);border:1px solid rgba(242,193,78,.55);color:#fff;border-radius:999px;padding:8px 12px;font-size:12px;line-height:1.35;text-align:center;pointer-events:none}
+#rigActionBar,.rigPanel{position:absolute;left:10px;right:10px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:7;background:rgba(22,34,45,.97);border:1px solid var(--gold);border-radius:18px;padding:12px;box-shadow:0 12px 32px rgba(0,0,0,.4);box-sizing:border-box}
+.rigPanel{max-height:calc(100% - 104px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.rigBarHead{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.rigBarTitle{flex:1;min-width:0}
+.rigBarTitle b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rigBarTitle span{display:block;font-size:12px;opacity:.82;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rigClose{flex:0 0 48px;min-height:48px;font-size:17px}
+.rigActions{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.rigActions .btn{min-height:58px;padding:6px 2px;font-size:12px}
+.rigActions .btn span{display:block;font-size:19px;line-height:1.15}
+#rigActionInfo{margin-bottom:10px}
+.rigPanel .sect:first-child{margin-top:0}
+#rigAddBody>.sect:first-child,#rigDeleteBody>.sect:first-child{display:none}
+#rigDeletePanel label[for="manualTarget"],#rigDeletePanel #manualTarget,#rigDeletePanel #manualPick3D{display:none}
+#rigMovePanel .editCard{border:0;background:transparent;padding:0;margin:10px 0 0}
+.moveAxisGrid,.addDirGrid{display:grid;gap:6px;margin:8px 0}
+.moveAxisGrid{grid-template-columns:repeat(2,1fr)}
+.addDirGrid{grid-template-columns:repeat(3,1fr)}
+.moveAxisGrid .btn,.addDirGrid .btn{min-height:52px;font-size:13px;padding:6px 4px}
+#rigAddPanel #manualAdd{position:sticky;bottom:0;z-index:2;min-height:56px;font-size:15px;font-weight:700}
+.rigPanel .btn{min-height:48px}
 #toolbar{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;background:#16222d;padding:4px 2px calc(4px + env(safe-area-inset-bottom))}
 #toolbar .btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:52px;padding:0;font-size:10.5px;background:transparent;border-radius:8px}
 #toolbar .btn b{font-size:18px;line-height:1}
@@ -50,6 +164,90 @@ input[type=range]{width:100%;height:44px;accent-color:var(--gold)}
 #spin{width:44px;height:44px;border:5px solid var(--brown);border-top-color:var(--gold);border-radius:50%;animation:sp 1s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){#spin{animation-duration:3s}}
+.clipItem{display:grid;grid-template-columns:1fr auto;gap:6px;margin:6px 0}
+.clipItem .btn{min-height:52px;font-size:12px;padding:4px 8px;background:transparent;border:1px solid var(--brown);text-align:left}
+.clipItem .btn.on{background:var(--gold);color:#2b1a0a}
+.clipItem .del{min-width:52px;text-align:center;color:#ff9c9c}
+#clipPreview .sect{margin-top:0}
+
+
+.libTools{display:grid;grid-template-columns:1fr 132px;gap:6px;align-items:end}
+.libTools .field{margin:6px 0}
+.clipCard{border:1px solid var(--brown);border-radius:12px;padding:8px;margin:8px 0;background:rgba(0,0,0,.14)}
+.clipCard .clipMain{width:100%;min-height:54px;text-align:left;background:transparent;border:1px solid var(--brown);font-size:14px;padding:6px 10px}
+.clipCard .clipMain.on{background:var(--gold);color:#2b1a0a}
+.clipCard .clipMain small{display:block;font-size:11.5px;font-weight:500;opacity:.85;margin-top:2px}
+.clipActions{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:6px}
+.clipActions .btn{min-height:48px;font-size:12.5px;padding:4px;background:transparent;border:1px solid var(--brown)}
+.clipActions .favOn{background:var(--gold);color:#2b1a0a;border-color:var(--gold)}
+.clipActions .del{color:#ff9c9c}
+#clipEditor .btn{min-height:52px}
+.editGrid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0}
+.editGrid .btn{font-size:12.5px;padding:4px}
+.trimVal{font-weight:700;color:var(--gold)}
+@media (max-width:380px){.libTools{grid-template-columns:1fr}.clipActions .btn{font-size:11.5px}}
+.mapWrap{border:1px solid var(--brown);border-radius:12px;margin:10px 0;padding:0 10px 10px;background:rgba(0,0,0,.14)}
+.mapWrap summary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:52px;font-weight:700;color:var(--gold);cursor:pointer;list-style:none}
+.mapWrap summary::-webkit-details-marker{display:none}
+.mapWrap summary::after{content:'Buka';font-size:12px;font-weight:600;color:var(--cream);border:1px solid var(--brown);border-radius:999px;padding:5px 10px;flex:0 0 auto}
+.mapWrap[open] summary::after{content:'Tutup'}
+.mapSummary{font-size:12px;font-weight:600;color:var(--cream);opacity:.9;text-align:right}
+.mapGroupTitle{font-weight:700;color:var(--gold);margin:12px 0 2px;font-size:13px}
+.mapRow{display:grid;grid-template-columns:118px minmax(0,1fr);gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.07)}
+.mapRow label{font-size:12.5px;line-height:1.25}
+.mapRow label small{display:block;opacity:.65;font-size:11px}
+.mapRow select{width:100%;min-height:48px;background:#16222d;color:var(--cream);border:1px solid var(--brown);border-radius:8px;font:inherit;font-size:15px;padding:0 8px}
+.mapRow.missing select{border-color:#ff8f8f}
+.mapRow.duplicate select{border-color:var(--gold)}
+.mapRow .mapState{grid-column:2;font-size:11.5px;opacity:.85;margin-top:-2px}
+.mapRow.missing .mapState{color:#ffb3b3;opacity:1}
+.mapRow.duplicate .mapState{color:var(--gold);opacity:1}
+@media (max-width:380px){.mapRow{grid-template-columns:102px minmax(0,1fr)}}
+label.btn{cursor:pointer}
+.toolSheet{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:30;max-height:min(78dvh,720px);overflow-y:auto;overscroll-behavior:contain;background:rgba(22,34,45,.98);border:1px solid var(--gold);border-radius:20px;padding:14px;box-shadow:0 18px 48px rgba(0,0,0,.5)}
+.toolHead{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.toolHead>div{flex:1;min-width:0}
+.toolHead h2{margin:0;font-size:18px;color:var(--cream)}
+.toolHead p{margin:2px 0 0;font-size:12px;opacity:.8}
+.toolClose{flex:0 0 48px;min-height:48px}
+.toolGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.toolChoice{min-height:64px;text-align:left;background:transparent;border:1px solid var(--brown);border-radius:14px;padding:10px;color:var(--cream);font:inherit;font-weight:700}
+.toolChoice small{display:block;margin-top:3px;font-size:11.5px;font-weight:500;opacity:.82;line-height:1.35}
+.toolChoice.on{background:var(--gold);color:#2b1a0a;border-color:var(--gold)}
+.toolChoice:disabled{opacity:.38}
+.toolSeg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}
+.toolSeg .btn{background:transparent;border:1px solid var(--brown);padding:0 4px}
+.toolSeg .btn.on{background:var(--gold);color:#2b1a0a}
+.toolFile{display:flex;align-items:center;justify-content:center;min-height:56px;border:1px dashed var(--gold);border-radius:14px;background:rgba(242,193,78,.08);font-weight:700;text-align:center;padding:10px}
+.toolActions{position:sticky;bottom:-14px;display:grid;grid-template-columns:1fr 1.4fr;gap:8px;padding:10px 0 2px;background:linear-gradient(transparent,rgba(22,34,45,.98) 28%)}
+.toolActions .btn{min-height:56px;font-size:15px}
+.toolAnimList{max-height:240px;overflow-y:auto;border:1px solid #3b4d5e;border-radius:14px;padding:6px;background:rgba(0,0,0,.16)}
+.toolGroup{font-size:12px;font-weight:700;color:var(--gold);margin:10px 6px 4px}
+.toolCheck{display:flex;align-items:center;gap:10px;min-height:52px;padding:6px;border-radius:10px}
+.toolCheck:active{background:rgba(255,255,255,.06)}
+.toolCheck input{width:24px;height:24px;accent-color:var(--gold);flex:0 0 auto}
+.toolCheck span{font-weight:600;line-height:1.25}
+.toolCheck small{display:block;font-size:11px;font-weight:500;opacity:.75;margin-top:2px}
+@media (max-width:380px){.toolGrid{grid-template-columns:1fr}.toolChoice{min-height:56px}}
+.appDialogWrap{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center;padding:14px;padding-bottom:calc(14px + env(safe-area-inset-bottom));background:rgba(8,15,22,.58);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);opacity:0;transition:opacity .18s ease}
+.appDialogWrap.show{opacity:1}
+.appDialog{width:min(100%,430px);background:linear-gradient(160deg,#21384C,#172733 72%);border:1px solid rgba(242,193,78,.55);border-radius:22px;padding:18px;box-shadow:0 22px 55px rgba(0,0,0,.48);transform:translateY(14px) scale(.98);transition:transform .18s ease}
+.appDialogWrap.show .appDialog{transform:none}
+.appDialogHandle{width:44px;height:5px;border-radius:999px;background:rgba(255,241,214,.28);margin:-6px auto 14px}
+.appDialogTop{display:flex;gap:12px;align-items:flex-start}
+.appDialogIcon{flex:0 0 46px;width:46px;height:46px;border-radius:15px;display:flex;align-items:center;justify-content:center;background:rgba(47,125,120,.24);border:1px solid rgba(126,211,198,.45);color:#8FE0D2;font-size:24px;font-weight:800}
+.appDialog.danger .appDialogIcon{background:rgba(200,75,60,.2);border-color:rgba(255,155,140,.5);color:#FFB3A7}
+.appDialogTop>div:last-child{flex:1;min-width:0}
+.appDialog h2{margin:1px 0 5px;font-size:19px;line-height:1.25;color:var(--cream)}
+.appDialog p{margin:0;font-size:14px;line-height:1.55;color:rgba(255,241,214,.84);white-space:pre-line;word-break:break-word}
+.appDialogInput{width:100%;min-height:54px;margin-top:16px;background:rgba(10,20,29,.55);border:1px solid rgba(126,211,198,.55);border-radius:14px;color:var(--cream);font:inherit;font-size:16px;padding:0 14px;outline:none}
+.appDialogInput:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(242,193,78,.18)}
+.appDialogActions{display:grid;grid-template-columns:1fr 1.25fr;gap:9px;margin-top:18px}
+.appDialogActions .btn{min-height:56px;border-radius:15px;font-size:15px;font-weight:700}
+.appDialogCancel{background:transparent;border:1px solid rgba(126,211,198,.55);color:var(--cream)}
+.appDialogOk{background:#2F7D78;color:#FFF8E8;box-shadow:0 8px 20px rgba(47,125,120,.28)}
+.appDialog.danger .appDialogOk{background:var(--red);box-shadow:0 8px 20px rgba(200,75,60,.26)}
+@media (min-width:640px){.appDialogWrap{align-items:center}.appDialogHandle{display:none}}
 </style>
 <script type="importmap">
 {"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/","three-retarget":"./vendor/retarget/index.mjs"}}
@@ -58,8 +256,139 @@ input[type=range]{width:100%;height:44px;accent-color:var(--gold)}
 <body>
 <div id="app">
   <div id="view">
-    <div id="top"><h1>Bakso Boss</h1><div id="chip">memuat…</div></div>
+    <div id="top"><div id="chip">memuat…</div></div>
     <div id="banner" class="hidden"><span id="bannerText"></span><button class="btn" id="bannerCancel">Batal</button></div>
+    <div id="boneLabel" class="hidden"></div>
+<button class="btn" id="editModeBtn" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></svg><span id="editModeLabel">Edit Rangka</span></button>
+<div id="rigHistoryBar" class="hidden">
+  <button class="btn" id="rigUndo"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6H4V1"/><path d="M4 6a8 8 0 1 1-1 7"/></svg>Undo</button>
+  <button class="btn" id="rigRedo"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6h5V1"/><path d="M20 6a8 8 0 1 0 1 7"/></svg>Redo</button>
+</div>
+<div id="editModeHint" class="hidden">Sentuh titik rangka • seret titik merah untuk geser • seret area kosong untuk putar kamera</div>
+<style>
+svg.icon{width:20px!important;height:20px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+#editModeBtn{display:flex;align-items:center;justify-content:center;gap:7px;min-width:126px!important;min-height:52px!important;height:52px;padding:0 16px!important}
+#rigHistoryBar .btn{min-width:58px!important;min-height:52px!important;height:52px;padding:4px 8px!important;font-size:11px!important}
+#rigHistoryBar .icon{display:block;margin:0 auto 1px}
+#rigActionBar,.rigPanel{left:8px!important;right:8px!important;bottom:calc(72px + env(safe-area-inset-bottom))!important;padding:8px!important;border-radius:16px!important;transition:transform .18s ease,opacity .18s ease}
+#rigActionBar .rigBarHead{display:flex;align-items:center;gap:6px;margin-bottom:6px!important;min-height:34px}
+.rigBarTitle{flex:1;min-width:0}
+#rigActionBar .rigBarTitle b{font-size:14px!important}
+.rigClose,.rigCollapse{flex:0 0 36px!important;width:36px!important;min-width:36px!important;height:36px!important;min-height:36px!important;padding:0!important;display:flex!important;align-items:center;justify-content:center}
+.rigActions{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:5px!important}
+.rigActions .btn{min-height:52px!important;height:52px;padding:4px 1px!important;font-size:10px!important;border-radius:12px!important}
+.rigActions .icon{display:block;margin:0 auto 2px}
+#rigActionInfo{margin-bottom:6px}
+#rigActionBar.collapsed .rigActions,#rigActionBar.collapsed #rigActionInfo{display:none!important}
+#rigActionBar.collapsed .rigBarHead{margin-bottom:0!important}
+#rigActionCollapse .icon,.rigCollapse .icon{transition:transform .18s ease}
+#rigActionBar.collapsed #rigActionCollapse .icon,.rigPanel.collapsed .rigCollapse .icon{transform:rotate(180deg)}
+#rigActionBar.dragging{transform:translateY(calc(100% - 12px));opacity:.22;pointer-events:none}
+.rig-dragging #editModeBtn,.rig-dragging #rigHistoryBar,.rig-dragging #editModeHint{opacity:.16;pointer-events:none}
+#editModeBtn,#rigHistoryBar,#editModeHint{transition:opacity .18s ease}
+.rigPanel{max-height:min(46dvh,calc(100% - 92px))!important;padding:10px!important}
+.rigPanel .rigBarHead{display:flex;align-items:center;gap:6px;margin-bottom:8px!important;min-height:36px}
+.rigPanel .rigBarTitle b{font-size:15px!important}
+.rigPanel.collapsed{max-height:56px!important;overflow:hidden!important}
+.rigPanel.collapsed>*:not(.rigBarHead){display:none!important}
+.rigPanel.collapsed .rigBarHead{margin-bottom:0!important}
+.mapGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:8px}
+.mapChip{min-height:52px;text-align:left;padding:7px 9px;border-radius:12px}
+.mapChip b{display:block;font-size:13px;line-height:1.2}
+.mapChip span{display:block;font-size:11px;opacity:.78;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mapChip.empty span{opacity:.5}
+.mapChip:disabled{opacity:.45}
+.moveAxisGrid .btn,.addDirGrid .btn{display:flex;align-items:center;justify-content:center;gap:6px;min-height:48px}
+#rigMoveDone{display:flex;align-items:center;justify-content:center;gap:6px}
+.bottomIconBtn{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.bottomIconBtn .icon{width:21px!important;height:21px!important}
+#poseFigure{position:relative;width:calc(100% + 20px);aspect-ratio:1080/1809;margin:8px -10px 0;background:transparent}
+#poseFigure img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+#poseDots{position:absolute;inset:0}
+.poseDot{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;padding:0;border:0;background:transparent;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.poseDot::after{content:'';position:absolute;left:50%;top:50%;width:12px;height:12px;transform:translate(-50%,-50%);border-radius:50%;background:rgba(242,193,78,.95);border:2px solid #2C3E50;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.poseDot.on::after{background:#A83232;border-color:#fff;transform:translate(-50%,-50%) scale(1.2)}
+#posePicked{text-align:center;font-weight:700;color:var(--gold);min-height:22px;margin:4px 0 8px}
+.tabs{overflow-x:auto;scrollbar-width:none;flex:0 0 auto}
+.tabbody{flex:1 1 auto;min-height:0}
+.tabs::-webkit-scrollbar{display:none}
+.tabs .btn{flex:1 0 auto;min-width:66px}
+.tabs #closeSheet{flex:0 0 44px;min-width:44px}
+.animGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0}
+.animGrid .btn{min-height:52px;font-size:12px;padding:4px 2px;background:transparent;border:1px solid var(--brown)}
+.animGrid .btn.on{background:var(--gold);color:#2b1a0a}
+#animStatus{font-weight:700;color:var(--gold)}
+</style>
+<div id="rigActionBar" class="hidden">
+  <div class="rigBarHead">
+    <div class="rigBarTitle"><b id="rigActionName"></b></div>
+    <button class="btn rigCollapse" id="rigActionCollapse" aria-label="Susutkan menu"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+    <button class="btn rigClose" id="rigActionClose" aria-label="Tutup pilihan"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div id="rigActionInfo" class="info hidden"></div>
+  <div class="rigActions">
+    <button class="btn" id="rigActMove"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18"/><path d="m8.5 6.5 3.5-3.5 3.5 3.5M8.5 17.5l3.5 3.5 3.5-3.5M6.5 8.5 3 12l3.5 3.5M17.5 8.5 21 12l-3.5 3.5"/></svg>Geser</button>
+    <button class="btn" id="rigActAdd"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Tambah</button>
+    <button class="btn" id="rigActMap"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="m8.5 8.5 7 7"/></svg>Petakan</button>
+    <button class="btn red" id="rigActDelete"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>Hapus</button>
+    <button class="btn" id="rigActName"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12V4h8l9 9-8 8-9-9Z"/><circle cx="8" cy="9" r="1.6"/></svg>Nama</button>
+    <button class="btn" id="rigActInfo"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></svg>Info</button>
+  </div>
+</div>
+<div id="rigMovePanel" class="rigPanel hidden">
+  <div class="rigBarHead">
+    <div class="rigBarTitle"><b>Geser Titik</b></div>
+    <button class="btn rigCollapse" data-collapse-panel aria-label="Susutkan panel geser"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+    <button class="btn rigClose" data-close-panel aria-label="Tutup panel geser"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div class="hint">Arah seretan</div>
+  <div class="moveAxisGrid">
+    <button class="btn on" data-move-axis="free"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18"/><path d="m8.5 6.5 3.5-3.5 3.5 3.5M8.5 17.5l3.5 3.5 3.5-3.5M6.5 8.5 3 12l3.5 3.5M17.5 8.5 21 12l-3.5 3.5"/></svg>Bebas</button>
+    <button class="btn" data-move-axis="x"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4"/></svg>Kiri-Kanan</button>
+    <button class="btn" data-move-axis="y"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M8 8l4-4 4 4M8 16l4 4 4-4"/></svg>Naik-Turun</button>
+    <button class="btn" data-move-axis="z"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M10 6h8v8M14 18H6v-8"/></svg>Maju-Mundur</button>
+  </div>
+  <div class="row2">
+    <button class="btn" id="rigMoveUndo">Undo Terakhir</button>
+    <button class="btn on" id="rigMoveDone"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Selesai</button>
+  </div>
+  <div id="rigMoveBody"></div>
+</div>
+<div id="rigAddPanel" class="rigPanel hidden">
+  <div class="rigBarHead">
+    <div class="rigBarTitle"><b>Tambah di Sini</b></div>
+    <button class="btn rigCollapse" data-collapse-panel aria-label="Susutkan panel tambah"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+    <button class="btn rigClose" data-close-panel aria-label="Tutup panel tambah"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div class="info" id="rigAddParent"></div>
+  <div class="hint">Arah cepat dari tempat nempelnya</div>
+  <div class="addDirGrid">
+    <button class="btn" data-add-dir="up"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>Atas</button>
+    <button class="btn" data-add-dir="left"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>Kiri</button>
+    <button class="btn" data-add-dir="right"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Kanan</button>
+    <button class="btn" data-add-dir="down"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>Bawah</button>
+    <button class="btn" data-add-dir="front"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M10 6h8v8"/></svg>Depan</button>
+    <button class="btn" data-add-dir="back"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M14 18H6v-8"/></svg>Belakang</button>
+  </div>
+  <div id="rigAddBody"></div>
+</div>
+<div id="rigMapPanel" class="rigPanel hidden">
+  <div class="rigBarHead">
+    <div class="rigBarTitle"><b id="rigMapName"></b></div>
+    <button class="btn rigCollapse" data-collapse-panel aria-label="Susutkan panel petakan"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+    <button class="btn rigClose" data-close-panel aria-label="Tutup panel petakan"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div class="hint" id="rigMapNote"></div>
+  <div class="mapGrid" id="rigMapGrid"></div>
+</div>
+<div id="rigDeletePanel" class="rigPanel hidden">
+  <div class="rigBarHead">
+    <div class="rigBarTitle"><b>Hapus yang Dipilih</b></div>
+    <button class="btn rigCollapse" data-collapse-panel aria-label="Susutkan panel hapus"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+    <button class="btn rigClose" data-close-panel aria-label="Tutup panel hapus"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div id="rigDeleteBody"></div>
+</div>
     <div id="toast" role="status"></div>
   </div>
 
@@ -67,6 +396,8 @@ input[type=range]{width:100%;height:44px;accent-color:var(--gold)}
     <div class="tabs">
       <button class="btn on" data-tab="model">Model</button>
       <button class="btn" data-tab="rig">Rangka</button>
+      <button class="btn" data-tab="struktur">Struktur</button>
+      <button class="btn" data-tab="animasi">Animasi</button>
       <button class="btn" data-tab="pose">Pose</button>
       <button class="btn" id="closeSheet" aria-label="Tutup panel">✕</button>
     </div>
@@ -81,22 +412,266 @@ input[type=range]{width:100%;height:44px;accent-color:var(--gold)}
     </div>
 
     <div class="tabbody hidden" id="tab-rig">
+      <div class="row2">
+        <button class="btn" id="rigImportOpen">📥 Import Rig</button>
+        <button class="btn" id="glbExportOpen">📦 Export GLB</button>
+      </div>
+      <div id="rigImportStatus" class="info hidden">
+        <b>Rig hasil import aktif.</b>
+        <div class="hint">Sudah geser tulang? Tempel ulang supaya mesh mengikuti posisi tulang terbaru.</div>
+        <div class="row2">
+          <button class="btn" id="rigReskin">Tempel Ulang ke Mesh</button>
+          <button class="btn" id="rigImportUndo">Urungkan Import</button>
+        </div>
+      </div>
       <div class="row3">
         <button class="btn" id="bRedetect">Deteksi Ulang Otomatis</button>
         <button class="btn" id="bSwap">Tukar Kiri ↔ Kanan</button>
         <button class="btn" id="bClear">Kosongkan Pemetaan</button>
       </div>
-      <label class="chk"><input type="checkbox" id="chkMarkers"> Tampilkan titik tulang</label>
+      <div class="row2">
+        <button class="btn on rigToggleBtn" aria-pressed="true">🦴 Garis Rangka: ON</button>
+        <button class="btn" id="rigModeBtn">Mode: Garis + Titik</button>
+      </div>
+      <div class="hint">Ini pengganti Tampilkan titik tulang. Titik sendi besar sudah jadi bagian garis rangka. Kalau OFF modelnya bersih, titik kecil hanya muncul sementara saat Ketuk di 3D atau Seret.</div>
       <div class="hint" id="rigStatus">—</div>
       <div id="boneRows"></div>
     </div>
 
+    <div class="tabbody hidden" id="tab-struktur">
+      <div class="hint">Edit rangka paling gampang lewat tombol <b>Edit Rangka</b> di kanan bawah layar. Sentuh titiknya, lalu pilih Geser, Tambah, Petakan, Hapus, Nama, atau Info. Di tab ini tinggal daftar struktur buatanmu.</div>
+<div class="hint" id="manualStatus">Muat model dulu, lalu pilih parent untuk menambah struktur.</div>
+      <div class="editCard" id="editCard">
+        <div class="sect">1. Pilih yang Mau Diedit</div>
+        <div class="field">
+          <label for="editTarget">Tulang atau benda</label>
+          <select id="editTarget"><option value="-1">Pilih dari daftar atau ketuk di 3D</option></select>
+        </div>
+        <div class="row2">
+          <button class="btn" id="editPick3D">🎯 Ketuk di 3D</button>
+          <button class="btn red" id="editDrag">✋ Seret di Layar</button>
+        </div>
+        <div class="info" id="editInfo">Pilih dulu tulang atau bendanya, bisa dari daftar ini atau ketuk langsung di 3D.</div>
+        <button class="btn on wfull rigToggleBtn" aria-pressed="true">🦴 Garis Rangka: ON</button>
+        <div class="hint">Mode tampilan rangka</div>
+        <div class="chipgrid" id="rigViewMode">
+          <button class="btn on" data-rigview="bones">🦴 Garis + Titik</button>
+          <button class="btn" data-rigview="lines">╱ Hanya Garis</button>
+          <button class="btn" data-rigview="off">🙈 Sembunyi</button>
+        </div>
+        <div class="hint">Biru tulang asli, emas buatanmu, merah yang sedang dipilih. Ketuk garis atau titiknya lewat Ketuk di 3D untuk memilih. Titik hijau adalah pratinjau tulang baru sebelum ditambah.</div>
+        <div class="sect">2. Geser Posisinya</div>
+        <div class="hint">Paling gampang: tap <b>Seret di Layar</b>, lalu seret jarimu. Titik emasnya mengikuti jarimu. Slider di bawah untuk geser pelan dan tepat.</div>
+        <div class="hint">Arah seretan</div>
+        <div class="chipgrid" id="editAxis">
+          <button class="btn on" data-axis="free">✋ Bebas</button>
+          <button class="btn" data-axis="x">↔ Kiri-Kanan</button>
+          <button class="btn" data-axis="y">↕ Naik-Turun</button>
+          <button class="btn" data-axis="z">⤢ Maju-Mundur</button>
+        </div>
+        <div class="sliderHead"><span>↔ Kiri / Kanan</span><b id="editXOut">pilih dulu</b></div>
+        <div class="sliderRow">
+          <button class="btn nudge" data-nudge="x" data-dir="-1" aria-label="Geser ke kiri">−</button>
+          <input type="range" id="editX" min="-150" max="150" step="1" value="0" aria-label="Geser kiri kanan">
+          <button class="btn nudge" data-nudge="x" data-dir="1" aria-label="Geser ke kanan">+</button>
+        </div>
+        <div class="sliderHead"><span>↕ Naik / Turun</span><b id="editYOut">pilih dulu</b></div>
+        <div class="sliderRow">
+          <button class="btn nudge" data-nudge="y" data-dir="-1" aria-label="Geser turun">−</button>
+          <input type="range" id="editY" min="-150" max="150" step="1" value="0" aria-label="Geser naik turun">
+          <button class="btn nudge" data-nudge="y" data-dir="1" aria-label="Geser naik">+</button>
+        </div>
+        <div class="sliderHead"><span>⤢ Maju / Mundur</span><b id="editZOut">pilih dulu</b></div>
+        <div class="sliderRow">
+          <button class="btn nudge" data-nudge="z" data-dir="-1" aria-label="Geser mundur">−</button>
+          <input type="range" id="editZ" min="-150" max="150" step="1" value="0" aria-label="Geser maju mundur">
+          <button class="btn nudge" data-nudge="z" data-dir="1" aria-label="Geser maju">+</button>
+        </div>
+        <div class="row2">
+          <button class="btn" id="editStep">Tombol − / + : 1 cm</button>
+          <button class="btn" id="editUndoPos">↩ Balikkan Posisi</button>
+        </div>
+        <div class="hint">Angka slider itu jarak dari tulang tempatnya nempel. Tulang asli: yang pindah titik sendinya, bentuk badan tetap. Tulang manual dan benda: ikut pindah bersama anaknya.</div>
+      </div>
+      <div class="sect">3. Tambah Struktur Baru</div>
+      <div class="hint">Buat dulu di sini. Setelah jadi, langsung bisa dipilih dan diseret di langkah 1 dan 2.</div>
+      <div class="seg" id="manualMode">
+        <button class="btn on" data-mode="bone">Tulang</button>
+        <button class="btn" data-mode="chain">Rantai</button>
+        <button class="btn" data-mode="mesh">Mesh</button>
+      </div>
+      <div class="field">
+        <label for="manualParent">Nempel ke tulang mana?</label>
+        <select id="manualParent"><option value="">Muat model dulu</option></select>
+      </div>
+      <div class="field">
+        <label for="manualName">Nama baru (boleh dikosongkan, nanti dibuatkan)</label>
+        <input type="text" id="manualName" maxlength="40" autocomplete="off" placeholder="Contoh: rambut_1, tongkat, topi">
+      </div>
+      <div class="hint">Jarak awal, Kiri / Kanan: <b id="manualXOut">0 cm</b></div>
+      <input type="range" id="manualX" min="-50" max="50" step="1" value="0" aria-label="Posisi kiri kanan">
+      <div class="hint">Jarak awal, Bawah / Atas: <b id="manualYOut">10 cm</b></div>
+      <input type="range" id="manualY" min="-50" max="50" step="1" value="10" aria-label="Posisi bawah atas">
+      <div class="hint">Jarak awal, Mundur / Maju: <b id="manualZOut">0 cm</b></div>
+      <input type="range" id="manualZ" min="-50" max="50" step="1" value="0" aria-label="Posisi belakang depan">
+      <button class="btn wfull" id="manualOffsetReset">Jarak Awal Nol Semua</button>
+      <label class="chk"><input type="checkbox" id="smartPlace" checked> Jangan menumpuk tulang lain (geser otomatis kalau terlalu dekat)</label>
+      <div id="manualChainBox" class="hidden">
+        <div class="hint">Jumlah segmen rantai</div>
+        <div class="stepper">
+          <button class="btn" id="chainMinus" aria-label="Kurangi segmen">-</button>
+          <b id="chainCountOut">3 segmen</b>
+          <button class="btn" id="chainPlus" aria-label="Tambah segmen">+</button>
+        </div>
+        <div class="hint">Jarak antar titik rantai: <b id="chainLenOut">8 cm</b></div>
+        <input type="range" id="chainLen" min="2" max="30" step="1" value="8" aria-label="Panjang tiap segmen">
+        <div class="hint">Arah rantai</div>
+        <div class="chipgrid" id="chainDir">
+          <button class="btn on" data-dir="up">Atas</button>
+          <button class="btn" data-dir="down">Bawah</button>
+          <button class="btn" data-dir="left">Kiri</button>
+          <button class="btn" data-dir="right">Kanan</button>
+          <button class="btn" data-dir="front">Depan</button>
+          <button class="btn" data-dir="back">Belakang</button>
+        </div>
+      </div>
+      <div id="manualMeshBox" class="hidden">
+        <div class="hint">Bentuk mesh</div>
+        <div class="chipgrid" id="meshShape">
+          <button class="btn on" data-shape="sphere">Bola</button>
+          <button class="btn" data-shape="box">Kotak</button>
+          <button class="btn" data-shape="capsule">Kapsul</button>
+          <button class="btn" data-shape="cylinder">Silinder</button>
+          <button class="btn" data-shape="cone">Kerucut</button>
+        </div>
+        <div class="hint">Besarnya benda: <b id="meshSizeOut">10 cm</b></div>
+        <input type="range" id="meshSize" min="2" max="60" step="1" value="10" aria-label="Ukuran mesh">
+        <div class="field">
+          <label for="meshColor">Warna mesh</label>
+          <input type="color" id="meshColor" value="#f2c14e">
+        </div>
+      </div>
+      <button class="btn red wfull" id="manualAdd">Tambah Tulang</button>
+      <div class="sect">4. Hapus yang Dipilih</div>
+      <div class="field">
+        <label for="manualTarget">Yang akan dihapus (sama dengan pilihan di langkah 1)</label>
+        <select id="manualTarget"><option value="">Pilih dari daftar atau ketuk di 3D</option></select>
+      </div>
+      <div class="info" id="manualSelected">Belum ada struktur dipilih.</div>
+      <label class="chk"><input type="checkbox" id="manualDeleteChildren"> Hapus beserta anaknya</label>
+      <div class="hint">Kalau tidak dicentang, anak dipindah ke parent di atasnya. Untuk tulang asli, skin weight dipindah ke parent supaya mesh tidak rusak.</div>
+      <div class="row2">
+        <button class="btn" id="manualPick3D">🎯 Pilih di 3D</button>
+        <button class="btn red" id="manualDelete">Hapus Terpilih</button>
+      </div>
+      <button class="btn wfull hidden" id="manualUndo">Urungkan Hapus Terakhir</button>
+      <div class="sect">Struktur Buatanmu</div>
+      <div id="manualList"><div class="info">Belum ada struktur manual.</div></div>
+      <div class="hint">Tulang manual bisa dipakai untuk pemetaan, rantai, dan tempat menempel mesh atau props. Tulang manual tidak otomatis menggerakkan vertex model lama karena belum ada skin weight.</div>
+    </div>
+    <div class="tabbody hidden" id="tab-animasi">
+      <div class="info" id="animStatus">Belum ada preset jalan. Pilih preset di bawah.</div>
+      <div class="row2">
+        <button class="btn red" id="animStop">■ Stop Animasi</button>
+        <label class="chk"><input type="checkbox" id="animProps" checked> Tampilkan Props</label>
+      </div>
+      <div class="hint">Kecepatan: <b id="animSpeedOut">1,0×</b></div>
+      <input type="range" id="animSpeed" min="0.2" max="2.5" step="0.1" value="1" aria-label="Kecepatan animasi">
+      <div class="sect">Impor Animasi (Phase 3B)</div>
+      <label class="btn wfull" style="display:flex;align-items:center;justify-content:center">Muat FBX / GLB Animasi<input id="clipFileIn" type="file" accept=".fbx,.glb,.gltf" hidden></label>
+      <div class="hint">FBX Mixamo pilih <b>Without Skin</b>. GLB harus yang ada klip animasinya. Hasilnya di-preview dulu di model ini, baru disimpan ke library. Kalau struktur tulangnya beda, betulkan di <b>Mapping Tulang</b> di dalam preview.</div>
+      <div id="clipPreview" class="editCard hidden">
+        <div class="sect">Preview Clip</div>
+        <div class="info" id="clipInfo"></div>
+        <div class="field hidden" id="clipSelectWrap"><label for="clipSelect">Klip di file ini</label><select id="clipSelect"></select></div>
+        <details id="clipMapWrap" class="mapWrap">
+          <summary><span>Mapping Tulang</span><span id="clipMapSummary" class="mapSummary"></span></summary>
+          <div class="hint">Kiri sendi kita, kanan tulang dari file sumber. Ganti dropdown-nya, preview langsung convert ulang. Mapping yang kamu betulkan disimpan buat rig yang sama.</div>
+          <div class="info" id="clipMapStatus"></div>
+          <div class="field"><label for="clipMapSearch">Cari tulang sumber</label><input type="text" id="clipMapSearch" placeholder="mis. arm, leg, Bone_12" autocomplete="off"></div>
+          <label class="chk"><input type="checkbox" id="clipMapHideFingers" checked> Sembunyikan jari, jempol, dan ujung tulang</label>
+          <div class="row2">
+            <button class="btn" id="clipMapSwap" type="button">Tukar Kiri-Kanan</button>
+            <button class="btn" id="clipMapReset" type="button">Reset Otomatis</button>
+          </div>
+          <div id="clipMapGroups"></div>
+        </details>
+        <div class="field"><label for="clipName">Nama di library</label><input type="text" id="clipName" maxlength="40" autocomplete="off"></div>
+        <label class="chk"><input type="checkbox" id="clipInPlace" checked> In-place (diam di tempat)</label>
+        <label class="chk"><input type="checkbox" id="clipLoop" checked> Loop</label>
+        <div class="row3">
+          <button class="btn" id="clipReplay">Putar Ulang</button>
+          <button class="btn" id="clipSave">Simpan ke Library</button>
+          <button class="btn red" id="clipCancel">Batal</button>
+        </div>
+      </div>
+      <div class="sect">Library Convert (Phase 4)</div>
+      <div class="libTools">
+        <div class="field"><label for="clipLibSearch">Cari clip</label><input type="text" id="clipLibSearch" placeholder="mis. jalan, duduk, FBX" autocomplete="off"></div>
+        <div class="field"><label for="clipLibSort">Urutan</label><select id="clipLibSort">
+          <option value="favorit">Favorit dulu</option>
+          <option value="nama">Nama</option>
+          <option value="terbaru">Terbaru</option>
+          <option value="durasi">Durasi</option>
+        </select></div>
+      </div>
+      <div class="info" id="clipLibCount"></div>
+      <div id="clipLibrary"></div>
+      <div id="clipEditor" class="editCard hidden">
+        <div class="sect">Edit Clip</div>
+        <div class="info" id="clipEditInfo"></div>
+        <div class="field"><label for="clipEditName">Nama clip</label><input type="text" id="clipEditName" maxlength="40" autocomplete="off"></div>
+        <div class="row2">
+          <label class="chk"><input type="checkbox" id="clipEditLoop"> Loop</label>
+          <label class="chk"><input type="checkbox" id="clipEditInPlace"> In-place</label>
+        </div>
+        <div class="hint">Kecepatan clip ini: <b id="clipEditSpeedOut">1,0×</b></div>
+        <input type="range" id="clipEditSpeed" min="0.3" max="2" step="0.1" value="1" aria-label="Kecepatan clip">
+        <div class="hint">Potong awal: <span class="trimVal" id="clipTrimStartOut">0,00 dtk</span></div>
+        <input type="range" id="clipTrimStart" min="0" max="1" step="0.01" value="0" aria-label="Potong awal clip">
+        <div class="hint">Potong akhir: <span class="trimVal" id="clipTrimEndOut">0,00 dtk</span></div>
+        <input type="range" id="clipTrimEnd" min="0" max="1" step="0.01" value="1" aria-label="Potong akhir clip">
+        <div class="hint">Geser potongan, preview langsung berubah. Belum permanen sampai kamu pencet Simpan Perubahan.</div>
+        <div class="editGrid">
+          <button class="btn" id="clipEditTrimReset" type="button">Reset Potongan</button>
+          <button class="btn" id="clipEditMirror" type="button">Mirror Kiri-Kanan</button>
+          <button class="btn" id="clipEditReverse" type="button">Balik Arah</button>
+          <button class="btn" id="clipEditPingpong" type="button">Ping-pong</button>
+          <button class="btn" id="clipEditSmooth" type="button">Haluskan Loop</button>
+          <button class="btn" id="clipEditDuplicate" type="button">Duplikat Clip</button>
+        </div>
+        <div class="row2">
+          <button class="btn" id="clipEditSave" type="button">Simpan Perubahan</button>
+          <button class="btn" id="clipEditClose" type="button">Tutup Editor</button>
+        </div>
+        <div class="row3">
+          <button class="btn" id="clipEditExportJS" type="button">Export JS</button>
+          <button class="btn" id="clipEditExportJSON" type="button">Export JSON</button>
+          <button class="btn" id="clipEditExportGLB" type="button">Export GLB</button>
+        </div>
+        <button class="btn red wfull" id="clipEditDelete" type="button">Hapus Clip Ini</button>
+      </div>
+      <div class="row2">
+        <button class="btn" id="clipExport">Export Library JSON</button>
+        <button class="btn" id="clipExportJS">Export Library JS</button>
+        <button class="btn" id="clipExportGLB">Export GLB…</button>
+        <label class="btn" style="display:flex;align-items:center;justify-content:center">Import JSON<input id="clipImportIn" type="file" accept=".json,application/json" hidden></label>
+      </div>
+      <div class="hint">Library tersimpan di browser ini (IndexedDB). JSON buat backup, JS buat di-import game, GLB bisa dipilih isinya: model + rig, model + rig + animasi, hanya rig, atau rig + animasi.</div>
+      <div class="sect">Mode Karakter</div>
+      <label class="chk"><input type="checkbox" id="togRok"> Rok / Sarung Panjang</label>
+      <label class="chk"><input type="checkbox" id="togBungkuk"> Bungkuk Eyang</label>
+      <label class="chk"><input type="checkbox" id="togPendek"> Langkah Pendek / Santai</label>
+      <div id="animPresets"></div>
+      <div class="hint">Preset prosedural diatur di file <b>preset-animasi.js</b> sejajar index.html. Clip hasil convert ada di Library Convert di atas. Slider Turunkan Lengan di tab Pose tetap mengatur turunnya lengan saat preset jalan.</div>
+    </div>
     <div class="tabbody hidden" id="tab-pose">
       <button class="btn" id="bApose2" style="width:100%">Pose A / T (tombol toggle)</button>
       <div class="hint">Turunkan Lengan T-Pose: <b id="angleOut">75°</b> (untuk model yang rest pose-nya T-pose)</div>
       <input type="range" id="angle" min="0" max="95" value="75" aria-label="Turunkan lengan T-Pose">
-      <div class="hint">Tes Sendi: goyang 0,45 rad selama 2 detik.</div>
-      <div class="row2" id="testGrid"></div>
+      <div class="hint">Tes Sendi: sentuh titik di gambar, sendinya goyang 0,45 rad selama 2 detik.</div>
+      <div id="poseFigure"><img src="./pose.png" alt="Gambar pose untuk tes sendi"><div id="poseDots"></div></div>
+      <div id="posePicked">Sentuh titik di gambar</div>
     </div>
   </section>
 
@@ -111,6 +686,100 @@ input[type=range]{width:100%;height:44px;accent-color:var(--gold)}
   </nav>
 </div>
 
+<section id="rigImportPanel" class="toolSheet hidden" aria-label="Import rig">
+  <div class="toolHead">
+    <div><h2>Import Rig</h2><p>Preview hijau dulu, belum mengubah model.</p></div>
+    <button class="btn toolClose" id="rigImportClose" aria-label="Tutup">✕</button>
+  </div>
+  <label class="toolFile" for="rigImportFile">Pilih file rig .glb / .fbx</label>
+  <input type="file" id="rigImportFile" accept=".glb,.gltf,.fbx" hidden>
+  <div class="info" id="rigImportInfo"></div>
+  <div class="sect">Cara memasang</div>
+  <div class="toolGrid">
+    <button class="toolChoice" data-rig-import-mode="replace">Ganti rig lama<small>Rig lama diganti rig dari file.</small></button>
+    <button class="toolChoice" data-rig-import-mode="add">Tambah rig baru<small>Rig lama tetap ada, rig baru jadi yang aktif.</small></button>
+  </div>
+  <div class="sect">Tempel ke mesh</div>
+  <div class="toolGrid">
+    <button class="toolChoice" data-rig-attach="auto">Otomatis<small>Hitung weight dari jarak mesh ke tulang.</small></button>
+    <button class="toolChoice" data-rig-attach="transfer">Pindahkan weight<small>Pakai skin lama, dipindah ke tulang baru.</small></button>
+    <button class="toolChoice" data-rig-attach="bones">Hanya tulang<small>Mesh dan skin lama tidak diubah.</small></button>
+  </div>
+  <div class="sect">Isi rig</div>
+  <div class="toolGrid">
+    <button class="toolChoice" data-rig-scope="full">Semua tulang<small>Termasuk jari, rambut, rok, dan tulang tambahan.</small></button>
+    <button class="toolChoice" data-rig-scope="core">19 sendi utama<small>Lebih ringan dan bersih buat game.</small></button>
+  </div>
+  <div class="sect">Putaran menghadap</div>
+  <div class="toolSeg">
+    <button class="btn" data-rig-rot="0">0°</button>
+    <button class="btn" data-rig-rot="90">90°</button>
+    <button class="btn" data-rig-rot="180">180°</button>
+    <button class="btn" data-rig-rot="270">270°</button>
+  </div>
+  <label class="chk"><input type="checkbox" id="rigImportFit" checked> Sesuaikan tinggi rig ke model</label>
+  <div class="sliderHead"><span>Skala tambahan</span><b id="rigImportScaleOut">100%</b></div>
+  <input type="range" id="rigImportScale" min="70" max="130" step="1" value="100">
+  <label class="chk"><input type="checkbox" id="rigImportPreserve" checked> Pertahankan tulang &amp; mesh buatanmu</label>
+  <div class="toolActions">
+    <button class="btn" id="rigImportCancel">Batal</button>
+    <button class="btn red" id="rigImportApply" disabled>Pasang Rig</button>
+  </div>
+</section>
+
+<section id="glbExportPanel" class="toolSheet hidden" aria-label="Export GLB">
+  <div class="toolHead">
+    <div><h2>Export GLB</h2><p>Pilih isi file yang mau dikeluarkan.</p></div>
+    <button class="btn toolClose" id="glbExportClose" aria-label="Tutup">✕</button>
+  </div>
+  <div class="info" id="glbExportInfo"></div>
+  <div class="sect">Isi file</div>
+  <div class="toolGrid">
+    <button class="toolChoice" data-glb-mode="modelRig">Model + Rig<small>Tanpa animasi.</small></button>
+    <button class="toolChoice" data-glb-mode="modelRigAnim">Model + Rig + Animasi<small>Paling lengkap buat game.</small></button>
+    <button class="toolChoice" data-glb-mode="rigOnly">Hanya Rig<small>Skeleton saja, tanpa mesh.</small></button>
+    <button class="toolChoice" data-glb-mode="rigAnim">Rig + Animasi<small>Tanpa mesh.</small></button>
+  </div>
+  <div id="glbAnimBox">
+    <div class="sect">Animasi yang ikut</div>
+    <div class="row3">
+      <button class="btn" id="glbAnimClips">Clip saja</button>
+      <button class="btn" id="glbAnimAll">Semua</button>
+      <button class="btn" id="glbAnimNone">Kosongkan</button>
+    </div>
+    <div class="toolAnimList" id="glbAnimList"></div>
+    <div class="hint">Preset prosedural dibake jadi animasi GLB biasa. Clip library mengikuti in-place dan kecepatannya.</div>
+  </div>
+  <div class="field">
+    <label for="glbExportName">Nama file</label>
+    <input type="text" id="glbExportName" autocomplete="off">
+  </div>
+  <label class="chk"><input type="checkbox" id="glbIncludeManual" checked> Ikutkan mesh buatanmu</label>
+  <label class="chk"><input type="checkbox" id="glbIncludeProps"> Ikutkan props yang sedang nempel</label>
+  <div class="toolActions">
+    <button class="btn" id="glbExportCancel">Batal</button>
+    <button class="btn red" id="glbExportDo">Export GLB</button>
+  </div>
+</section>
+
+<div id="appDialogWrap" class="appDialogWrap hidden">
+  <section id="appDialog" class="appDialog" role="dialog" aria-modal="true" aria-labelledby="appDialogTitle" aria-describedby="appDialogMessage">
+    <div class="appDialogHandle"></div>
+    <div class="appDialogTop">
+      <div id="appDialogIcon" class="appDialogIcon" aria-hidden="true">?</div>
+      <div>
+        <h2 id="appDialogTitle"></h2>
+        <p id="appDialogMessage"></p>
+      </div>
+    </div>
+    <input id="appDialogInput" class="appDialogInput hidden" type="text" autocomplete="off">
+    <div class="appDialogActions">
+      <button class="btn appDialogCancel" id="appDialogCancel" type="button">Batal</button>
+      <button class="btn appDialogOk" id="appDialogOk" type="button">Ya</button>
+    </div>
+  </section>
+</div>
+
 <div id="overlay"><div id="spin"></div><div id="ovText">Memuat…</div>
   <button class="btn red hidden" id="ovReload">Muat ulang</button>
   <button class="btn hidden" id="ovClose">Tutup</button></div>
@@ -119,10 +788,33 @@ input[type=range]{width:100%;height:44px;accent-color:var(--gold)}
 (function(){
   var ov=document.getElementById('overlay'),tx=document.getElementById('ovText'),rl=document.getElementById('ovReload');
   function bad(m){document.getElementById('spin').style.display='none';ov.classList.remove('hidden');tx.textContent=m;rl.classList.remove('hidden');}
+  
+  window.__diag=async function(err){
+    document.getElementById('spin').style.display='none';ov.classList.remove('hidden');rl.classList.remove('hidden');
+    tx.textContent='Menelusuri file…';
+    var MAP={three:'./vendor/three/three.module.js',addons:'./vendor/three/addons/'};
+    function res(sp,base){
+      if(sp==='three')return new URL(MAP.three,location.href).href;
+      if(sp.indexOf('three/addons/')===0)return new URL(MAP.addons+sp.slice(13),location.href).href;
+      if(sp[0]==='.'||sp[0]==='/')return new URL(sp,base).href;
+      return null;
+    }
+    var seen={},q=[new URL('./js/app.js',location.href).href],bad=[],re=/(?:import|export)\s*(?:[^'"()]*?\sfrom\s*)?['"]([^'"]+)['"]/g;
+    while(q.length&&Object.keys(seen).length<80){
+      var u=q.shift();if(seen[u])continue;seen[u]=1;
+      try{var r=await fetch(u,{cache:'no-store'});
+        if(!r.ok){bad.push(u.replace(location.origin,'')+' ('+r.status+')');continue;}
+        var t=await r.text(),m;re.lastIndex=0;
+        while((m=re.exec(t))){var n=res(m[1],u);if(n&&!seen[n])q.push(n);}
+      }catch(e){bad.push(u.replace(location.origin,'')+' (tidak terbaca)');}
+    }
+    var msg=err&&err.message?err.message:String(err||'');
+    tx.textContent=(bad.length?'File hilang: '+bad.join(', ')+'. ':'Semua file di rantai import ada. ')+'Pesan error: '+msg;
+  };
   if(location.protocol==='file:'){bad('Jangan buka lewat file://. Jalankan "python -m http.server 8000" di folder ini, lalu buka http://localhost:8000');return;}
   window.__bootTimer=setTimeout(function(){if(!window.__appReady)bad('Aplikasi gagal dimuat dalam 12 detik. Cek folder vendor/ dan konsol browser, lalu muat ulang.');},12000);
 })();
 </script>
-<script type="module" src="./js/app.js" onerror="document.getElementById('ovText').textContent='Gagal memuat js/app.js atau pustaka di vendor/. Pastikan lewat HTTP dan struktur vendor/ sesuai README.';document.getElementById('spin').style.display='none';document.getElementById('ovReload').classList.remove('hidden')"></script>
-</body>
+<script type="module">import("./js/app.js").catch(function(e){window.__diag(e);});</script>
+<script>(function(){var loc=location.href.replace(/#.*$/,"");var ATTR_NAMES=["data-product-id","data-productid","data-product_id","product-id","productid","product_id","data-source-entity-id","source-entity-id","source_entity_id","data-product","data-metadata","data-meta"];var DATASET_KEYS=["productId","productid","product_id","sourceEntityId","sourceentityid","source_entity_id","product","metadata","meta"];function readProductId(value){if(typeof value!=="string"||value.length===0)return null;if(/^[0-9]{6,}$/.test(value))return value;var match=value.match(/(?:product(?:_|-)?id|source(?:_|-)?entity(?:_|-)?id)["'=:\s]+([0-9]{6,})/i);return match?match[1]:null}function extractProductId(start){for(var node=start;node&&node!==document.body;node=node.parentElement){for(var i=0;i<ATTR_NAMES.length;i++){var attrValue=node.getAttribute&&node.getAttribute(ATTR_NAMES[i]);var attrProductId=readProductId(attrValue);if(attrProductId)return attrProductId}var dataset=node.dataset||null;if(dataset){for(var j=0;j<DATASET_KEYS.length;j++){var dataValue=dataset[DATASET_KEYS[j]];var dataProductId=readProductId(dataValue);if(dataProductId)return dataProductId}}}return null}function isInlineMediaSlotElement(node){return !!(node&&node.getAttribute&&node.getAttribute("data-clippy-inline-media-slot")!==null)}function findInlineMediaSlot(start){for(var node=start;node&&node!==document.body;node=node.parentElement){if(isInlineMediaSlotElement(node))return node}return null}function readInlineMediaUrl(node){if(!node)return null;return node.getAttribute&&((node.getAttribute("data-clippy-inline-media-url")||node.getAttribute("data-url")||node.getAttribute("data_url")))||node.href||null}function stripHash(url){return String(url).replace(/#.*$/,"")}function urlsMatch(a,b){if(!a||!b)return false;try{return stripHash(new URL(a,loc).href)===stripHash(new URL(b,loc).href)}catch(_){return stripHash(a)===stripHash(b)}}function isFirstPartyReelUrl(value){try{var url=new URL(value,loc);if(url.protocol!=="https:")return false;var host=url.hostname.toLowerCase();var supported=host==="instagram.com"||host.endsWith(".instagram.com")||host==="facebook.com"||host.endsWith(".facebook.com");return supported&&/\/reels?\//i.test(url.pathname)}catch(_){return false}}function isInlineMediaUrlClick(node,href){var slot=findInlineMediaSlot(node);if(!slot)return false;var slotUrl=readInlineMediaUrl(slot);if(slotUrl)return urlsMatch(href,slotUrl);return isFirstPartyReelUrl(href)}function findDataHref(start){for(var node=start;node&&node!==document.body;node=node.parentElement){if(node.getAttribute){var href=node.getAttribute("data-href")||node.getAttribute("data-url");if(href)return{href:href,node:node}}}return null}var nativeOpen=window.open;window.open=function(url){if(parent!==window&&typeof url==="string"&&/^https?:\/\//.test(url)){if(navigator.userActivation&&navigator.userActivation.isActive)parent.postMessage({type:"ecto:usercontent-link-click",href:url},"*");return null}return nativeOpen?nativeOpen.apply(window,arguments):null};document.addEventListener("click",function(e){var target=e.target instanceof Element?e.target:null;if(!target)return;if(parent===window)return;var a=target.closest?target.closest("a[href]"):null;if(a&&a.href&&/^https?:\/\//.test(a.href)&&a.href.replace(/#.*$/,"")!==loc){if(isInlineMediaUrlClick(a,a.href))return;var productId=extractProductId(target)||extractProductId(a);if(productId){e.preventDefault();parent.postMessage({type:"ecto-artifact-link-click",productId:productId},"*");return}e.preventDefault();parent.postMessage({type:"ecto:usercontent-link-click",href:a.href},"*");return}var dataHref=findDataHref(target);if(dataHref&&/^https?:\/\//.test(dataHref.href)&&dataHref.href.replace(/#.*$/,"")!==loc){if(isInlineMediaUrlClick(dataHref.node,dataHref.href))return;e.preventDefault();parent.postMessage({type:"ecto:usercontent-link-click",href:dataHref.href},"*")}},true)})();</script><script>(function(){var FOCUS_TYPE="ecto:artifact-focus-request";var CLOSE_TYPE="ecto:artifact-close-request";function focusArtifactDocument(){var body=document.body;if(!body)return;try{window.focus();}catch(e){}if(!body.hasAttribute("tabindex"))body.setAttribute("tabindex","-1");try{body.focus({preventScroll:true});}catch(e){try{body.focus();}catch(e2){}}}window.addEventListener("message",function(event){if(event.source!==window.parent)return;var data=event.data;if(!data||typeof data!=="object"||data.type!==FOCUS_TYPE)return;if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",focusArtifactDocument,{once:true});return;}focusArtifactDocument();});window.addEventListener("keydown",function(event){if(event.key!=="Escape")return;window.setTimeout(function(){if(event.defaultPrevented)return;window.parent.postMessage({type:CLOSE_TYPE},"*");},0);});})();</script></body>
 </html>
