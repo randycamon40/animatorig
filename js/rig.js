@@ -101,6 +101,9 @@ function detectByGeometry(rig) {
   if (L >= 2) map.neck = chain[L - 2];
   if (L >= 3) map.spine = chain[0];
   if (L >= 4) map.chest = chain[L - 3];
+  const facingRef = map.neck || map.chest || hips;
+  const facing = map.head && pos.get(map.head).z - pos.get(facingRef).z < -0.015 * H ? -1 : 1;
+  const sideOf = b => dx(b) * facing > 0 ? 'L' : 'R';
   const isDesc = (a, b) => { for (let o = b.parent; o; o = o.parent) if (o === a) return true; return false; };
   // Kaki: di bawah hips, pisah X (<cx kiri, ≥cx kanan)
   const lowY = hp.y - 0.015 * H, legStart = {};
@@ -108,7 +111,7 @@ function detectByGeometry(rig) {
     if (b === hips || !isDesc(hips, b) || pos.get(b).y >= lowY) continue;
     const p = b.parent; if (p && p.isBone && pos.get(p).y < lowY) continue;
     if (Math.abs(dx(b)) < 0.02 * H) continue;
-    const s = dx(b) < 0 ? 'L' : 'R';
+    const s = sideOf(b);
     if (!legStart[s] || cnt.get(b) > cnt.get(legStart[s])) legStart[s] = b;
   }
   for (const s of ['L', 'R']) {
@@ -122,7 +125,7 @@ function detectByGeometry(rig) {
   for (const b of bones) {
     if (pos.get(b).y <= hp.y || Math.abs(dx(b)) <= 0.08 * H || !isDesc(hips, b)) continue;
     const p = b.parent; if (!p || !p.isBone || Math.abs(dx(p)) > 0.08 * H) continue;
-    const s = dx(b) < 0 ? 'L' : 'R';
+    const s = sideOf(b);
     if (!armStart[s] || cnt.get(b) > cnt.get(armStart[s])) armStart[s] = b;
   }
   const d = (a, b) => pos.get(a).distanceTo(pos.get(b));
