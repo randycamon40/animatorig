@@ -32,18 +32,18 @@ function parseName(raw) {
 }
 
 function classify(b) {
-  if (/^(hips|pelvis)$/.test(b)) return 'hips';
-  if (b === 'head') return 'head';
+  if (/^(hips|pelvis)\d*$/.test(b)) return 'hips';
+  if (/^head\d*$/.test(b)) return 'head';
   if (/^neck\d*$/.test(b)) return 'neck';
-  if (/^(spine\d*|abdomen|waist|torso)$/.test(b)) return 'spine*';
+  if (/^(spine|abdomen|waist|torso)\d*$/.test(b)) return 'spine*';
   if (/^(chest|upperchest|upperbody)\d*$/.test(b)) return 'chest*';
-  if (/^(shoulder|clavicle|collar|collarbone)$/.test(b)) return 'shoulder';
-  if (/^(upperarm|uparm|arm|armupper)$/.test(b)) return 'upperArm';
-  if (/^(forearm|lowerarm|lowarm|armlower)$/.test(b)) return 'foreArm';
-  if (/^(hand|wrist)$/.test(b)) return 'hand';
-  if (/^(upleg|thigh|upperleg|legupper)$/.test(b)) return 'upLeg';
-  if (/^(leg|shin|calf|lowerleg|leglower|knee)$/.test(b)) return 'leg';
-  if (/^(foot|ankle)$/.test(b)) return 'foot';
+  if (/^(shoulder|clavicle|collar|collarbone)\d*$/.test(b)) return 'shoulder';
+  if (/^(upperarm|uparm|arm|armupper)\d*$/.test(b)) return 'upperArm';
+  if (/^(forearm|lowerarm|lowarm|armlower)\d*$/.test(b)) return 'foreArm';
+  if (/^(hand|wrist)\d*$/.test(b)) return 'hand';
+  if (/^(upleg|thigh|upperleg|legupper)\d*$/.test(b)) return 'upLeg';
+  if (/^(leg|shin|calf|lowerleg|leglower|knee)\d*$/.test(b)) return 'leg';
+  if (/^(foot|ankle)\d*$/.test(b)) return 'foot';
   return null;
 }
 
@@ -72,6 +72,8 @@ function detectByName(bones) {
 function detectByGeometry(rig) {
   const bones = rig.bones;
   if (!bones.length) return {};
+  const savedQ = bones.map(b => b.quaternion.clone());
+  const restoreQ = () => { for (let i = 0; i < bones.length; i++) bones[i].quaternion.copy(savedQ[i]); rig.root.updateMatrixWorld(true); };
   rig.reset(); rig.root.updateMatrixWorld(true);
   const pos = new Map(), box = new THREE.Box3();
   for (const b of bones) { const v = b.getWorldPosition(new THREE.Vector3()); pos.set(b, v); box.expandByPoint(v); }
@@ -86,7 +88,7 @@ function detectByGeometry(rig) {
     const r = rel(b); if (r < 0.25 || r > 0.72) continue;
     if (!hips || cnt.get(b) > cnt.get(hips) || (cnt.get(b) === cnt.get(hips) && pos.get(b).y < pos.get(hips).y)) hips = b;
   }
-  if (!hips) return {};
+  if (!hips) { restoreQ(); return {}; }
   const hp = pos.get(hips), cx = hp.x, dx = b => pos.get(b).x - cx;
   const map = { hips };
   // Rantai ke atas: spine → chest → neck → head
@@ -138,6 +140,7 @@ function detectByGeometry(rig) {
     else if (st.parent && st.parent.isBone && !chainSet.has(st.parent) && st.parent !== hips) map['shoulder' + s] = st.parent;
     map['upperArm' + s] = p[off]; if (p[off + 1]) map['foreArm' + s] = p[off + 1]; if (p[off + 2]) map['hand' + s] = p[off + 2];
   }
+  restoreQ();
   return map;
 }
 
