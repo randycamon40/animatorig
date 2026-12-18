@@ -178,6 +178,10 @@ export function createRigTools(ctx) {
   function restoreState(st) {
     if (!S.holder || !S.rig) return;
     ctx.stopAnimasi(); ctx.setApose(false); ctx.detachProps();
+    const keep = new Set(st.objects.map(x => x.obj));
+    const current = [];
+    S.holder.traverse(o => { if (o !== S.holder && !keep.has(o)) current.push(o); });
+    for (const o of current.reverse()) if (o.parent) o.parent.remove(o);
     S.holder.clear();
     const sorted = st.objects.slice().sort((a, b) => a.depth - b.depth || a.index - b.index);
     for (const it of sorted) {
@@ -252,6 +256,7 @@ export function createRigTools(ctx) {
     const fitAuto = !el('rigImportFit') || el('rigImportFit').checked;
     const manualScale = el('rigImportScale') ? (+el('rigImportScale').value || 100) / 100 : 1;
     const target = targetBounds();
+    if (target.isEmpty()) target.set(new THREE.Vector3(-0.3, 0, -0.3), new THREE.Vector3(0.3, 1.7, 0.3));
     const tSize = target.getSize(new THREE.Vector3()), tCenter = target.getCenter(new THREE.Vector3());
     tree.wrapper.position.set(0, 0, 0); tree.wrapper.quaternion.identity(); tree.wrapper.scale.setScalar(1);
     tree.wrapper.updateMatrixWorld(true);
@@ -303,7 +308,10 @@ export function createRigTools(ctx) {
     const pts = [], joints = [], a = new THREE.Vector3(), b = new THREE.Vector3();
     for (const bone of tree.bones) {
       bone.getWorldPosition(a); joints.push(a.x, a.y, a.z);
-      if (bone.parent && bone.parent.isBone) {
+      let parentBone = bone.parent;
+      while (parentBone && !parentBone.isBone) parentBone = parentBone.parent;
+      if (parentBone) {
+        parentBone.getWorldPosition(b);
         bone.parent.getWorldPosition(b);
         pts.push(b.x, b.y, b.z, a.x, a.y, a.z);
       }
@@ -362,21 +370,36 @@ export function createRigTools(ctx) {
     const keyY = {};
     for (const k of BONE_KEYS) if (map[k]) keyY[k] = map[k].getWorldPosition(new THREE.Vector3()).y;
     const leftSign = map.handL ? (Math.sign(map.handL.getWorldPosition(new THREE.Vector3()).x - center.x) || 1) : 1;
+    const yNeck = keyY.neck !== undefined ? keyY.neck : (keyY.head !== undefined && keyY.chest !== undefined ? (keyY.head + keyY.chest) / 2 : undefined);
+    const shoulderKey = BONE_KEYS.find(k => map[k] && /upper.?arm/i.test(k)) || BONE_KEYS.find(k => map[k] && /arm/i.test(k) && !/fore/i.test(k)) || BONE_KEYS.find(k => map[k] && /shoulder/i.test(k));
+    const shoulderBone = shoulderKey ? map[shoulderKey] : null;
+    const shoulderHalfX = shoulderBone ? Math.abs(shoulderBone.getWorldPosition(new THREE.Vector3()).x - center.x) : 0;
+    const isArmKey = k => !!k && /(shoulder|arm|elbow|wrist|hand)/i.test(k);
     const v = new THREE.Vector3();
     mesh.updateWorldMatrix(true, false);
     for (let i = 0; i < count; i++) {
       v.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld);
       const bestIdx = [0, 0, 0, 0], bestScore = [0, 0, 0, 0];
+      const dxAxis = Math.abs(v.x - center.x);
       for (const s of segs) {
         const len = s.a.distanceTo(s.b);
-        const radius = clamp(len * 0.55, 0.035, 0.16);
+        const radius = s.key === 'head' && shoulderHalfX ? Math.max(clamp(len * 0.55, 0.035, 0.16), shoulderHalfX * 0.9) : clamp(len * 0.55, 0.035, 0.16);
         const d2 = distSegSq(v, s.a, s.b);
         let score = 1 / (1 + Math.pow(d2 / (radius * radius), 2));
         const side = s.key && s.key.endsWith('L') ? leftSign : s.key && s.key.endsWith('R') ? -leftSign : 0;
         if (side && Math.abs(v.x - center.x) > 0.03 && Math.sign(v.x - center.x) !== side) score *= 0.12;
         if ((s.key === 'head' || s.key === 'neck') && keyY.chest !== undefined && v.y < keyY.chest - 0.05) score *= 0.05;
+        if (yNeck !== undefined && v.y > yNeck) {
+          if (isArmKey(s.key)) score *= 0.001;
+          else if (s.key === 'head') score *= 4;
+          else if (s.key === 'neck') score *= 0.35;
+          else if (s.key === 'chest' || s.key === 'spine' || s.key === 'hips') score *= 0.02;
+        } else if (isArmKey(s.key) && shoulderHalfX && dxAxis < shoulderHalfX) {
+          const t = dxAxis / shoulderHalfX;
+          score *= t < 0.55 ? 0.02 : 0.02 + (t - 0.55) / 0.45 * 0.98;
+        }
         if (s.key && s.key.startsWith('foot') && keyY.legL !== undefined && v.y > keyY.legL + 0.08) score *= 0.05;
-        if (s.key && (s.key.startsWith('upLeg') || s.key.startsWith('leg')) && keyY.hips !== undefined && v.y > keyY.hips + 0.08) score *= 0.08;
+        if (s.key && (s.key.startsWith('upLeg') || s.key.startsWith('leg')) && keyY.hips !== undefined && v.y > keyY.hips + 0.02) score *= 0.03;
         if (['hips', 'spine', 'chest'].includes(s.key) && Math.abs(v.x - center.x) > 0.34) score *= 0.25;
         let slot = -1;
         for (let j = 0; j < 4; j++) if (bestIdx[j] === s.index) { slot = j; break; }
@@ -400,6 +423,9 @@ export function createRigTools(ctx) {
       target = new THREE.SkinnedMesh(geo, mesh.material);
       target.name = mesh.name; target.position.copy(mesh.position); target.quaternion.copy(mesh.quaternion);
       target.scale.copy(mesh.scale); target.visible = mesh.visible; target.userData = { ...mesh.userData };
+      target.castShadow = mesh.castShadow; target.receiveShadow = mesh.receiveShadow; target.renderOrder = mesh.renderOrder; target.layers.mask = mesh.layers.mask;
+      if (mesh.morphTargetInfluences) target.morphTargetInfluences = mesh.morphTargetInfluences.slice();
+      for (const child of mesh.children.slice()) target.add(child);
       target.frustumCulled = false;
       const parent = mesh.parent, at = parent ? parent.children.indexOf(mesh) : -1;
       if (parent) { parent.remove(mesh); parent.add(target); parent.children.splice(parent.children.indexOf(target), 1); parent.children.splice(at, 0, target); }
@@ -704,7 +730,7 @@ export function createRigTools(ctx) {
     ctx.stopAnimasi();
     ctx.setApose(choice.kind === 'preset');
     if (choice.kind === 'clip') ctx.animator.registerClip({ ...data, id: choice.id });
-    if (!ctx.animator.setPose(choice.id, { blendDuration: 0 })) throw new Error('Animasi tidak ditemukan: ' + choice.label);
+    if (!ctx.animator.setPose(choice.id, { blendDuration: 0 })) { ctx.setApose(false); S.rig.reset(); throw new Error('Animasi tidak ditemukan: ' + choice.label); }
     ctx.animator._blendT = 1;
     for (let i = 0; i < frames; i++) {
       const t = duration * i / (frames - 1);
@@ -714,7 +740,9 @@ export function createRigTools(ctx) {
       ctx.animator.update(0);
       for (const k in tracks) {
         const q = S.rig.map[k].quaternion;
-        tracks[k].push(q.x, q.y, q.z, q.w);
+        const arr = tracks[k], n = arr.length;
+        const sign = n && (arr[n - 4] * q.x + arr[n - 3] * q.y + arr[n - 2] * q.z + arr[n - 1] * q.w) < 0 ? -1 : 1;
+        arr.push(q.x * sign, q.y * sign, q.z * sign, q.w * sign);
       }
       if (S.rig.map.hips) {
         const p = S.rig.map.hips.position;
@@ -782,6 +810,7 @@ export function createRigTools(ctx) {
         root.traverse(o => {
           if (!o.isSkinnedMesh || !o.skeleton) return;
           const bones = o.skeleton.bones.map(b => cloneOf.get(b)).filter(Boolean);
+          if (bones.length !== o.skeleton.bones.length) throw new Error('Ada tulang skin di luar model, export dibatalkan supaya GLB tidak rusak.');
           if (bones.length === o.skeleton.bones.length) {
             const inverses = o.skeleton.boneInverses.map(m => m.clone());
             o.bind(new THREE.Skeleton(bones, inverses), o.bindMatrix.clone());
