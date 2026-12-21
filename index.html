@@ -899,6 +899,31 @@ function init() {
 
   /* ---------- Phase 2: animator prosedural + props ---------- */
   let hipsOff = null;
+  function armDropRad() {
+    if (!S.apose || !S.rig) return 0;
+    const target = THREE.MathUtils.degToRad(S.ang);
+    let total = 0, n = 0;
+    for (const s of ['L', 'R']) {
+      const a = S.rig.map['upperArm' + s], b = S.rig.map['foreArm' + s] || S.rig.map['hand' + s];
+      const ra = a && S.rig.rest.get(a), rb = b && S.rig.rest.get(b);
+      if (!ra || !rb) continue;
+      const dx = Math.abs(rb.wp.x - ra.wp.x), dy = rb.wp.y - ra.wp.y;
+      if (dx + Math.abs(dy) < 1e-4) continue;
+      total += THREE.MathUtils.clamp(target - Math.atan2(-dy, dx), -1.2, 1.65);
+      n++;
+    }
+    return n ? total / n : target;
+  }
+  function armRestRad(key) {
+    if (!S.rig) return 0;
+    const s = key.endsWith('L') ? 'L' : 'R';
+    const a = S.rig.map['upperArm' + s], b = S.rig.map['foreArm' + s] || S.rig.map['hand' + s];
+    const ra = a && S.rig.rest.get(a), rb = b && S.rig.rest.get(b);
+    if (!ra || !rb) return 0;
+    const dx = Math.abs(rb.wp.x - ra.wp.x), dy = rb.wp.y - ra.wp.y;
+    if (dx + Math.abs(dy) < 1e-4) return 0;
+    return THREE.MathUtils.clamp(Math.atan2(-dy, dx), -1.65, 1.65);
+  }
   const animator = new ProceduralAnimator(null, {}, {
     presets: PRESET_ANIMASI,
     applyQuaternion: (k, q) => {
@@ -925,7 +950,8 @@ function init() {
       h.position.add(off);
       hipsOff = { bone: h, off };
     },
-    getArmDropRad: () => S.apose ? THREE.MathUtils.degToRad(S.ang) : 0,
+    getArmDropRad: () => armDropRad(),
+    getArmRestRad: key => armRestRad(key),
     getLowerSign: k => S.rig ? S.rig.lowerSign(k) : (k.endsWith('L') ? 1 : -1)
   });
   const PROP_HAND = { bowl: 'handL', spoon: 'handR', ladle: 'handR', tray: 'handL', notepad: 'handL', pencil: 'handR', receipt: 'handR', cloth: 'handR', broom: 'handR', cane: 'handR' };
@@ -1099,7 +1125,7 @@ function init() {
     S.holder = holder; S.rig = rig;
     const found = rig.detect();
     S.modelName = meta.name || '';
-    animator.setModel(holder, rig.map); buildMarkers(); refreshMap(); refreshManual(); attachProps(); syncAnimUI();
+    animator.setModel(holder, rig.map); buildMarkers(); refreshMap(); refreshManual(); attachProps(); syncAnimUI(); setApose(true);
     if (rigTools) rigTools.onModelChanged();
     let meshes = 0; holder.traverse(n => { if (n.isMesh) meshes++; });
     $('#modelInfo').innerHTML = `<b>${esc(meta.name)}</b><br>Ukuran file: ${meta.size ? (meta.size / 1048576).toFixed(2) + ' MB' : '—'} · Tulang: ${rig.bones.length} · Mesh: ${meshes}` +
@@ -1825,7 +1851,7 @@ function init() {
     closeRigPanels(true); refreshManual();
   }
   function exitEditMode(clearSel = true) {
-    editMode = false; editGesture = null; editPointers.clear(); controls.enabled = true;
+    editMode = false; editGesture = null; editPointers.clear(); controls.enabled = true; setApose(true);
     if (clearSel) manualSel = null;
     if (editModeBtn) { const lb = manualEl('editModeLabel'); if (lb) lb.textContent = 'Edit Rangka'; editModeBtn.classList.remove('on'); editModeBtn.setAttribute('aria-pressed', 'false'); }
     if (editModeHint) editModeHint.classList.add('hidden');
@@ -2243,7 +2269,7 @@ function init() {
 
     function playPreset(id) {
       if (!S.rig || !S.rig.bones.length) { toast('Belum ada model bertulang. Muat GLB atau placeholder dulu.'); return false; }
-      if (!S.apose) setApose(true);
+      // Pose A mengikuti toggle user, tidak dipaksa nyala.
       if (!animator.setPose(id, { blendDuration: 0.2 })) { toast('Preset tidak ditemukan: ' + id); return false; }
       S.animPreset = id; S.test = null; S.paused = false;
       attachProps(); syncAnimUI();
@@ -2998,7 +3024,7 @@ function init() {
     const rig = S.rig; if (S.paused && animator.activeId) return;
     rig.reset();
     if (animator.activeId || animator.blending) animator.update(dt);
-    else if (S.apose) { const a = THREE.MathUtils.degToRad(S.ang); for (const s of ['L', 'R']) { const k = 'upperArm' + s; rig.apply(k, 0, 0, a * rig.lowerSign(k)); } }
+    else if (S.apose) { const a = armDropRad(); for (const s of ['L', 'R']) { const k = 'upperArm' + s; rig.apply(k, 0, 0, a * rig.lowerSign(k)); } }
     if (S.test) {
       const t = (now - S.test.t0) / 2;
       if (t >= 1) S.test = null;
