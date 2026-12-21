@@ -215,6 +215,18 @@ export class ProceduralAnimator {
     const pose = {};
     const keys = new Set([...Object.keys(a.q || {}), ...Object.keys(b.q || {})]);
     for (const key of keys) pose[key] = qSlerp(qFromArray(a.q && a.q[key]), qFromArray(b.q && b.q[key]), k);
+    // Clip itu delta dari rest sumber (Mixamo T-pose). Kalau rest model
+    // tujuan lengannya sudah turun (A-pose), koreksi sebesar sudut rest
+    // itu, kalau tidak lengan turun dobel sampai nempel badan.
+    if (this.opts.getArmRestRad) {
+      for (const k of ['upperArmL', 'upperArmR']) {
+        if (!pose[k]) continue;
+        const th = this.opts.getArmRestRad(k);
+        if (!th) continue;
+        const sign = this.opts.getLowerSign ? this.opts.getLowerSign(k) : (k.endsWith('L') ? 1 : -1);
+        pose[k] = qMul(pose[k], qAxis(0, 0, 1, -th * sign));
+      }
+    }
     const ha = a.hips || [0, 0, 0], hb = b.hips || [0, 0, 0];
     const scale = this.opts.getHipsScale ? this.opts.getHipsScale() : 1;
     let hx = (ha[0] + (hb[0] - ha[0]) * k) * scale;
