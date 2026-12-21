@@ -48,6 +48,18 @@ function qFromArray(a) {
   if (Array.isArray(a)) return qNorm({ x: a[0] || 0, y: a[1] || 0, z: a[2] || 0, w: a[3] === undefined ? 1 : a[3] });
   return qNorm({ x: a.x || 0, y: a.y || 0, z: a.z || 0, w: a.w === undefined ? 1 : a.w });
 }
+function qFromUnitVectors(a, b) {
+  const d = clamp(a.x * b.x + a.y * b.y + a.z * b.z, -1, 1);
+  if (d > 0.999999) return qIdent();
+  if (d < -0.999999) {
+    const ax = Math.abs(a.x) < 0.9 ? { x: 1, y: 0, z: 0 } : { x: 0, y: 1, z: 0 };
+    const x = a.y * ax.z - a.z * ax.y, y = a.z * ax.x - a.x * ax.z, z = a.x * ax.y - a.y * ax.x;
+    const l = Math.hypot(x, y, z) || 1;
+    return qAxis(x / l, y / l, z / l, Math.PI);
+  }
+  return qNorm({ x: a.y * b.z - a.z * b.y, y: a.z * b.x - a.x * b.z, z: a.x * b.y - a.y * b.x, w: 1 + d });
+}
+
 function qSlerp(a, b, t) {
   let dot = a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;
   let bb = b;
@@ -215,16 +227,19 @@ export class ProceduralAnimator {
     const pose = {};
     const keys = new Set([...Object.keys(a.q || {}), ...Object.keys(b.q || {})]);
     for (const key of keys) pose[key] = qSlerp(qFromArray(a.q && a.q[key]), qFromArray(b.q && b.q[key]), k);
-    // Clip itu delta dari rest sumber (Mixamo T-pose). Kalau rest model
-    // tujuan lengannya sudah turun (A-pose), koreksi sebesar sudut rest
-    // itu, kalau tidak lengan turun dobel sampai nempel badan.
-    if (this.opts.getArmRestRad) {
-      for (const k of ['upperArmL', 'upperArmR']) {
+    // Clip itu delta dari rest sumber (Mixamo T-pose). Arah rest tulang
+    // model tujuan bisa beda (A-pose, siku nekuk, lengan agak ke depan),
+    // jadi koreksi arah rest-nya ke arah rest sumber dulu. Kalau tidak,
+    // delta clip ditumpuk di atas rest yang sudah beda dan posenya aneh.
+    if (this.opts.getRestDir) {
+      for (const k of ['upperArmL', 'upperArmR', 'foreArmL', 'foreArmR']) {
         if (!pose[k]) continue;
-        const th = this.opts.getArmRestRad(k);
-        if (!th) continue;
+        const dir = this.opts.getRestDir(k);
+        if (!dir) continue;
+        const arm = k.startsWith('upperArm') || k.startsWith('foreArm');
         const sign = this.opts.getLowerSign ? this.opts.getLowerSign(k) : (k.endsWith('L') ? 1 : -1);
-        pose[k] = qMul(pose[k], qAxis(0, 0, 1, -th * sign));
+        const src = arm ? { x: -sign, y: 0, z: 0 } : { x: 0, y: -1, z: 0 };
+        pose[k] = qMul(pose[k], qFromUnitVectors(dir, src));
       }
     }
     const ha = a.hips || [0, 0, 0], hb = b.hips || [0, 0, 0];
