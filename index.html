@@ -914,15 +914,16 @@ function init() {
     }
     return n ? total / n : target;
   }
-  function armRestRad(key) {
-    if (!S.rig) return 0;
-    const s = key.endsWith('L') ? 'L' : 'R';
-    const a = S.rig.map['upperArm' + s], b = S.rig.map['foreArm' + s] || S.rig.map['hand' + s];
+  function armRestDir(key) {
+    if (!S.rig) return null;
+    const child = { upperArmL: 'foreArmL', upperArmR: 'foreArmR', foreArmL: 'handL', foreArmR: 'handR' }[key];
+    const a = S.rig.map[key], b = child && S.rig.map[child];
     const ra = a && S.rig.rest.get(a), rb = b && S.rig.rest.get(b);
-    if (!ra || !rb) return 0;
-    const dx = Math.abs(rb.wp.x - ra.wp.x), dy = rb.wp.y - ra.wp.y;
-    if (dx + Math.abs(dy) < 1e-4) return 0;
-    return THREE.MathUtils.clamp(Math.atan2(-dy, dx), -1.65, 1.65);
+    if (!ra || !rb) return null;
+    const dx = rb.wp.x - ra.wp.x, dy = rb.wp.y - ra.wp.y, dz = rb.wp.z - ra.wp.z;
+    const l = Math.hypot(dx, dy, dz);
+    if (l < 1e-4) return null;
+    return { x: dx / l, y: dy / l, z: dz / l };
   }
   const animator = new ProceduralAnimator(null, {}, {
     presets: PRESET_ANIMASI,
@@ -951,7 +952,7 @@ function init() {
       hipsOff = { bone: h, off };
     },
     getArmDropRad: () => armDropRad(),
-    getArmRestRad: key => armRestRad(key),
+    getRestDir: key => armRestDir(key),
     getLowerSign: k => S.rig ? S.rig.lowerSign(k) : (k.endsWith('L') ? 1 : -1)
   });
   const PROP_HAND = { bowl: 'handL', spoon: 'handR', ladle: 'handR', tray: 'handL', notepad: 'handL', pencil: 'handR', receipt: 'handR', cloth: 'handR', broom: 'handR', cane: 'handR' };
